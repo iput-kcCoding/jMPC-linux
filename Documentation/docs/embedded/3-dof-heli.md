@@ -121,11 +121,11 @@ Running on the embedded target is the generated `jMPC` controller, together with
 1. Initialize the processor peripherals
 1. Wait for the "Start Byte" from the development PC (arbitrary byte to start the controller)
 1. On each timer interrupt:
-1. # Read the quadrature encoders for the current pitch, elevation and rotation angles from the DAQ
-1. # Pass the angles to the MPC controller and compute the control inputs
-1. # Send the desired motor voltages to the DAQ
-1. # Transmit debug data to the development PC
-1. # Repeat this inner loop
+   1. Read the quadrature encoders for the current pitch, elevation and rotation angles from the DAQ
+   1. Pass the angles to the MPC controller and compute the control inputs
+   1. Send the desired motor voltages to the DAQ
+   1. Transmit debug data to the development PC
+   1. Repeat this inner loop
 
 A simple MATLAB script then executes to initiate the controller, and collect the runtime debug data. An example is found in `main_Q3DOF.m`. The collected debug data can then be plotted as the user likes to examine performance, such as below:
 
