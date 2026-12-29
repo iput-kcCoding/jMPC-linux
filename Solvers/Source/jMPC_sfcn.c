@@ -6,8 +6,9 @@
 #define S_FUNCTION_NAME jMPC_sfcn
 #define S_FUNCTION_LEVEL 2
 
+#define JMPC_USE_TIMER
+#include "jmpc_platform.h" //before simstruc.h so the POSIX clock is declared
 #include <simstruc.h>   //Default Simulink File
-#include <windows.h>
 #include "qp_header.h"  
 #include "qp_mem.h"
 #include "jmath.h"
@@ -33,41 +34,42 @@
 #define mpcopts_struct(S)   ssGetSFcnParam(S, 12)
 #define lin_struct(S)		ssGetSFcnParam(S, 13)
 
+//static: a global such as y0 would otherwise bind to the C library (libm y0) on Linux
 //***** Global Variables & Pointers *****//
-double *mpc_ptr;    //Dynamic memory pointer
+static double *mpc_ptr;    //Dynamic memory pointer
 //Model
-double *modelA, *modelB, Ts;
+static double *modelA, *modelB, Ts;
 //Horizons
-unsigned int Np, Nb;
+static unsigned int Np, Nb;
 //Sizes
-unsigned int n_in, n_out, nm_in, nm_dist, nm_out, nq_out, mc, ndec;                    
-unsigned int states, statesn, statesnm, statesnq, Np_out, Np_qout, Nb_in;
+static unsigned int n_in, n_out, nm_in, nm_dist, nm_out, nq_out, mc, ndec;                    
+static unsigned int states, statesn, statesnm, statesnq, Np_out, Np_qout, Nb_in;
 //Prediction
-double *F, *Fq, *Phiv, *Phiqv;
+static double *F, *Fq, *Phiv, *Phiqv;
 //State Estimation
-double *IKC, *Kest;
+static double *IKC, *Kest;
 //QP
-double *PhiTQ, *SE, *H, *R, *Hscale, *Ascale;
+static double *PhiTQ, *SE, *H, *R, *Hscale, *Ascale;
 //Constraints
-double *A, *Tin, *bcon, *ucon;
+static double *A, *Tin, *bcon, *ucon;
 //Loop Variables
-double *u, *del_u, *xm, *del_xm;
+static double *u, *del_u, *xm, *del_xm;
 //Index Vectors
-unsigned int *idelu, *iumin, *iumax, *iymin, *iymax;
-unsigned int ndelu, numin, numax, nymin, nymax, numeas_out;
-unsigned int *iman_u, *imeas_dist, *isq_out, *iumeasp_out, *ismeasp_out;        
+static unsigned int *idelu, *iumin, *iumax, *iymin, *iymax;
+static unsigned int ndelu, numin, numax, nymin, nymax, numeas_out;
+static unsigned int *iman_u, *imeas_dist, *isq_out, *iumeasp_out, *ismeasp_out;        
 //Linearization Biases
-double *u_op, *y_op;
+static double *u_op, *y_op;
 //Mode & Options
-unsigned int look_ahead, soft, uncon, local_warm, warm, warn, qpsolver, qpverbose, qpmaxiter;      
-double qptol;    
+static unsigned int look_ahead, soft, uncon, local_warm, warm, warn, qpsolver, qpverbose, qpmaxiter;      
+static double qptol;    
 //Engine Variables
-double *K, *Kys, *ys, *y0, *qp_del_xm, *Ssetp, *x;
-double *fvec, *del, *bvec, *bcheck, *up, *umeas_out, *um, *old_v, *del_v;
+static double *K, *Kys, *ys, *y0, *qp_del_xm, *Ssetp, *x;
+static double *fvec, *del, *bvec, *bcheck, *up, *umeas_out, *um, *old_v, *del_v;
 //Misc
-unsigned int stepcount;   //Simulation Step Count
+static unsigned int stepcount;   //Simulation Step Count
 //Timer Variables
-LARGE_INTEGER start, stop, freq;
+static double start;
 
 /*====================*
  * S-function methods *
@@ -254,7 +256,7 @@ static void mdlStart(SimStruct *S)
         ssPrintf("MPC vector length = %d\n",len);
     #endif
     
-    mpc_ptr = (double*)_aligned_malloc(len*sizeof(double),16);
+    mpc_ptr = (double*)jmpc_aligned_malloc(len*sizeof(double),16);
     if(mpc_ptr == NULL) {
         ssSetErrorStatus(S,"malloc returned NULL");
         return;
@@ -290,9 +292,6 @@ static void mdlStart(SimStruct *S)
         ssSetErrorStatus(S,"Could not allocate QP memory");
         return;
     }       
-    //Initialize Timer
-    if(!QueryPerformanceFrequency(&freq))
-        ssPrintf("\nTimer Could not retrieve System Frequency!\n");
 }
 #endif /*  MDL_START */
 
@@ -316,8 +315,7 @@ static void mdlOutputs(SimStruct *S, int tid)
     //Re-initialize status
     *Oqpiter = 0; *Ostatus = 0;
     //Start Timer
-    QueryPerformanceFrequency(&freq);
-    QueryPerformanceCounter(&start);   
+    start = jmpc_time_ms();
     
     //----- State Estimator Update -----//
     //K(ismeasp_out) = J.state_est.Kest*(yp-y_op);
@@ -533,8 +531,7 @@ static void mdlOutputs(SimStruct *S, int tid)
         Oym[index] = del_xm[i];
     
     //Record Iteration Elapsed Time
-    QueryPerformanceCounter(&stop);
-    *Otime =(double)(stop.QuadPart-start.QuadPart)*1e3/(double)freq.QuadPart;
+    *Otime = jmpc_time_ms() - start;
     //Increment Simulation Counter
     stepcount++; 
 }      
@@ -542,7 +539,7 @@ static void mdlOutputs(SimStruct *S, int tid)
 static void mdlTerminate(SimStruct *S)
 {
     //Free Allocated Memory
-    _aligned_free(mpc_ptr);
+    jmpc_aligned_free(mpc_ptr);
     freeQPMemory();
 }
 

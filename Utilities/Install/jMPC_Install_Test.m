@@ -37,7 +37,7 @@ if(verb); fprintf('Ok\n'); end
 %% TEST 2 - Check QP Solvers Exist
 if(verb); fprintf('Checking QP Solvers Exist... '); end
 files = {'quad_wright.m','quad_mehrotra.m',['mquad_wright',ext],...
-         ['mquad_wright',ext],['mquad_mehrotra',ext],['mquad_mehrotra',ext]};
+         ['msquad_wright',ext],['mquad_mehrotra',ext],['msquad_mehrotra',ext]};
 len = length(files);
 for i = 1:len
     pass = exist(files{i},'file');
@@ -58,7 +58,7 @@ if(verb); fprintf('Checking QP Solver Results... '); end
 load qp_test %load pre solved MPC QP (solved using quadprog)
 
 solvers = {'quad_wright','quad_mehrotra'};
-if(ispc), solvers = [solvers,'mquad_wright','mquad_mehrotra']; end
+if(exist('mquad_wright','file')==3 && exist('mquad_mehrotra','file')==3), solvers = [solvers,'mquad_wright','mquad_mehrotra']; end
 
 %Cold start test
 len = length(solvers);

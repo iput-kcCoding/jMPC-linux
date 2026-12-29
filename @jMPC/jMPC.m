@@ -162,7 +162,7 @@ classdef jMPC
             %   simulation.
             %
             if(nargin < 3)
-                if(ispc && isa(simopts.Plant,'jSS') && (~isempty(strfind(J.mpcopts.QPSolver,'wright')) || ~isempty(strfind(J.mpcopts.QPSolver,'mehrotra'))))
+                if(exist('jMPCEngine','file')==3 && isa(simopts.Plant,'jSS') && (~isempty(strfind(J.mpcopts.QPSolver,'wright')) || ~isempty(strfind(J.mpcopts.QPSolver,'mehrotra'))))
                     mode = 'Mex';
                 else
                     mode = 'Matlab';
@@ -236,9 +236,11 @@ classdef jMPC
                 case 'mex'
                     if(isa(simopts.Plant,'jNL')); error('Currently Nonlinear Models cannot be simulated using the MEX jMPCEngine'); end
                     if(J.mpcopts.Single)
-                        plotvec = jMPCSEngine(J,single(simopts));
+                        [mJ,mS] = mexargs(J,single(simopts));
+                        plotvec = jMPCSEngine(mJ,mS);
                     else
-                        plotvec = jMPCEngine(J,simopts);
+                        [mJ,mS] = mexargs(J,simopts);
+                        plotvec = jMPCEngine(mJ,mS);
                     end
                     %Create Result Object
                     simresult = simopts;
@@ -357,4 +359,17 @@ classdef jMPC
     end
 end
 
-
+function [mJ,mS] = mexargs(J,S)
+%Arguments for the MEX engine. GNU Octave cannot read classdef properties from
+%C, so there the required properties are copied into structures.
+    if(exist('OCTAVE_VERSION','builtin') ~= 5)
+        mJ = J; mS = S; return;
+    end
+    ss = @(M) struct('A',M.A,'B',M.B,'C',M.C);
+    mJ = struct('Model',ss(J.Model),'Np',J.Np,'Nb',J.Nb,'pred',J.pred,'sizes',J.sizes,...
+                'state_est',J.state_est,'QP',J.QP,'index',J.index,'constraints',J.constraints,...
+                'initial',J.initial,'lin',J.lin);
+    mJ.mpcopts = J.mpcopts; %separate, cell array options would expand struct()
+    mS = struct('Plant',ss(S.Plant),'initial',S.initial,'udist',S.udist,'ydist',S.ydist,...
+                'mdist',S.mdist,'setp',S.setp,'T',S.T);
+end

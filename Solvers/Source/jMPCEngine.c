@@ -3,8 +3,10 @@
  * Copyright (C) 2009-2013 Jonathan Currie (www.controlengineering.co.nz)
  */
 
+#define JMPC_USE_TIMER
+#define JMPC_USE_INTERRUPT
+#include "jmpc_platform.h" //before mex.h so the POSIX clock is declared
 #include <mex.h>
-#include <windows.h>
 #include "jmath.h"
 #include "qp_header.h"
 #include "qp_mem.h"
@@ -24,54 +26,52 @@ enum {eJMPC,eJSIM};
 
 //***** Global Variables *****//
 //See getMPCArgs() for a full list of variable descriptions
-realT *mpc_ptr; //Dynamic memory pointer
+//static: a global such as y0 would otherwise bind to the C library (libm y0) on Linux
+static realT *mpc_ptr; //Dynamic memory pointer
 //Model
-realT *modelA, *modelB;
+static realT *modelA, *modelB;
 //Horizons
-unsigned int Np, Nb;
+static unsigned int Np, Nb;
 //Sizes
-unsigned int n_in, n_out, nm_in, nm_dist, nm_out, nq_out, mc, ndec;                    
-unsigned int states, statesn, statesnm, statesnq, Np_out, Np_qout, Nb_in;
+static unsigned int n_in, n_out, nm_in, nm_dist, nm_out, nq_out, mc, ndec;                    
+static unsigned int states, statesn, statesnm, statesnq, Np_out, Np_qout, Nb_in;
 //Prediction
-realT *F, *Fq, *Phiv, *Phiqv;
+static realT *F, *Fq, *Phiv, *Phiqv;
 //State Estimation
-realT *IKC, *Kest;
+static realT *IKC, *Kest;
 //QP
-realT *PhiTQ, *SE, *H, *R, *Hscale, *Ascale;
+static realT *PhiTQ, *SE, *H, *R, *Hscale, *Ascale;
 //Constraints
-realT *A, *Tin, *bcon, *ucon;
+static realT *A, *Tin, *bcon, *ucon;
 //Loop Variables & Initial Values
-realT *init_u, *u, *init_up, *del_u;
-realT *init_xm, *xm, *init_del_xm, *del_xm, *init_xp, *xp;
-realT *init_ym, *ym, *init_yp, *yp;
+static realT *init_u, *u, *init_up, *del_u;
+static realT *init_xm, *xm, *init_del_xm, *del_xm, *init_xp, *xp;
+static realT *init_ym, *ym, *init_yp, *yp;
 //Index Vectors
-unsigned int *idelu, *iumin, *iumax, *iymin, *iymax;
-unsigned int ndelu, numin, numax, nymin, nymax, numeas_out;
-unsigned int *iman_u, *imeas_dist, *isq_out, *iumeasp_out, *ismeasp_out;                 
+static unsigned int *idelu, *iumin, *iumax, *iymin, *iymax;
+static unsigned int ndelu, numin, numax, nymin, nymax, numeas_out;
+static unsigned int *iman_u, *imeas_dist, *isq_out, *iumeasp_out, *ismeasp_out;                 
 //Linearization Biases
-realT *u_op, *y_op;
+static realT *u_op, *y_op;
 //Mode & Options
-unsigned int look_ahead, soft, uncon, warm, warn, qpsolver, qpverbose, qpmaxiter;      
-realT qptol;
+static unsigned int look_ahead, soft, uncon, warm, warn, qpsolver, qpverbose, qpmaxiter;      
+static realT qptol;
 //Simulation
-realT *plantA, *plantB, *plantC, *udist, *ydist, *mdist, *setp;
-unsigned int Tfinal, veclen, setlen;
+static realT *plantA, *plantB, *plantC, *udist, *ydist, *mdist, *setp;
+static unsigned int Tfinal, veclen, setlen;
 //Plot Vectors
-realT *plot_del_u, *plot_u, *plot_xm, *plot_ym, *plot_xp, *plot_yp;
-double *tvec;
-int *itervec, *statusvec;
+static realT *plot_del_u, *plot_u, *plot_xm, *plot_ym, *plot_xp, *plot_yp;
+static double *tvec;
+static int *itervec, *statusvec;
 //Engine Variables
-realT *K, *Kys, *ys, *y0, *qp_del_xm, *Ssetp, *sp, *x;
-realT *fvec, *del, *bvec, *bcheck, *up, *umeas_out, *um, *v, *del_v;    
+static realT *K, *Kys, *ys, *y0, *qp_del_xm, *Ssetp, *sp, *x;
+static realT *fvec, *del, *bvec, *bcheck, *up, *umeas_out, *um, *v, *del_v;    
 
 //***** Function Prototypes *****//
 void MPCEngine();
 void getMPCArgs(const mxArray *prhs[]);
 int getMPCMemory();
 void freeMPCMemory();
-//Ctrl-C Detection
-extern bool utIsInterruptPending();
-extern void utSetInterruptPending(bool);
 
 //***** Main MEX Interface *****//
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
@@ -146,7 +146,7 @@ void MPCEngine()
 	realT y0mul = 0.0;
     
     //Timer Variables
-    LARGE_INTEGER start, stop, freq;
+    double start;
 
     //Set Initial Plot Values
     for(i = 0; i < n_in; i++)
@@ -168,24 +168,18 @@ void MPCEngine()
     memcpy(ym,init_ym,n_out*sizeof(realT));
     memcpy(yp,init_yp,nm_out*sizeof(realT));   
     
-    //Initialize Timer
-    if(!QueryPerformanceFrequency(&freq))
-        mexPrintf("\nTimer Could not retrieve System Frequency!\n"); 
-    
     //----- MAIN SIMULATION LOOP -----//
     for(k = 0; k < Tfinal; k++)
     {
         //Check for user exit
-        if (utIsInterruptPending()) {
-            utSetInterruptPending(false); // clear Ctrl-C status
+        if (jmpc_interrupted()) {
             mexPrintf("\nCtrl-C Detected. Exiting jMPCEngine...\n\n");
             return;
         }
         //Re-initialize status
         qpstatus = 0;
         //Start Timer
-        QueryPerformanceFrequency(&freq);
-    	QueryPerformanceCounter(&start);
+        start = jmpc_time_ms();
         
         //----- State Estimator Update -----//
 		//K(ismeasp_out) = J.state_est.Kest*(yp-y_op);
@@ -432,8 +426,7 @@ void MPCEngine()
             plot_xp[k + 1 + veclen * i] = xp[i];        
         
         //Record Iteration Elapsed Time
-		QueryPerformanceCounter(&stop);
-		tvec[k+1] =(double)(stop.QuadPart-start.QuadPart)*1e3/(double)freq.QuadPart;
+		tvec[k+1] = jmpc_time_ms() - start;
     }   
 }
 
@@ -590,7 +583,7 @@ int getMPCMemory()
     #ifdef DEBUG
         mexPrintf("MPC vec len %d\n",len);
     #endif
-    mpc_ptr = (realT*)_aligned_malloc(len*sizeof(realT),16);    
+    mpc_ptr = (realT*)jmpc_aligned_malloc(len*sizeof(realT),16);    
 	if(mpc_ptr == NULL)
         return 0;
     
@@ -637,5 +630,5 @@ int getMPCMemory()
 //-- Free dynamic memory used by the MPC engine --//
 void freeMPCMemory()
 {
-     _aligned_free(mpc_ptr);
+     jmpc_aligned_free(mpc_ptr);
 }

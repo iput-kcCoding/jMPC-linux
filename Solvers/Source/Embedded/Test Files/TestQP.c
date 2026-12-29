@@ -13,7 +13,7 @@ extern const unsigned int soft;
 void mexFunction(int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[])
 {
     //Optional inputs
-    int verbosity;    
+    int verbosity = 0;
     //Outputs
     double *norm;
     int *status;

@@ -52,15 +52,15 @@ intT EmbedMPCSolve(realT *yp, realT *setp, realT *v, realT *Ou, realT *Odel_u, r
     memcpy(del_xm,K,statesn*sizeof(realT));
 				
     //---- Update RHS ----//
-	//y0 = J.F*del_xm + Phiv * mdist;
+	//yfree = J.F*del_xm + Phiv * mdist;
     #ifdef UNCON_OUT
        //Use only controlled outputs for QP prediction = del_xm(isq_out)
         for(i = 0; i < statesnq; i++)
             qp_del_xm[i] = del_xm[isq_out[i]];
-       //y0 = J.F*del_xm(iout) + Phiqv*mdist';
-        jmv(Np_qout,statesnq,1.0,Fq,qp_del_xm,0.0,y0);
+       //yfree = J.F*del_xm(iout) + Phiqv*mdist';
+        jmv(Np_qout,statesnq,1.0,Fq,qp_del_xm,0.0,yfree);
     #else
-        jmv(Np_out,statesn,1.0,F,del_xm,0.0,y0);
+        jmv(Np_out,statesn,1.0,F,del_xm,0.0,yfree);
     #endif       
     #ifdef MEAS_DIST	
         //Disturbance Prediction = Phiqv * mdist;        
@@ -68,10 +68,10 @@ intT EmbedMPCSolve(realT *yp, realT *setp, realT *v, realT *Ou, realT *Odel_u, r
             del_v[i] = v[i] - old_v[i];
             old_v[i] = v[i];
         }       
-        jmv(Np_qout,nm_dist,1.0,Phiqv,del_v,1.0,y0); 
+        jmv(Np_qout,nm_dist,1.0,Phiqv,del_v,1.0,yfree); 
     #endif		         
-    memcpy(Ssetp,y0,Np_qout*sizeof(realT));
-    //setp = J.QP.S*setp(k,:)'-y0;
+    memcpy(Ssetp,yfree,Np_qout*sizeof(realT));
+    //setp = J.QP.S*setp(k,:)'-yfree;
     jmv(Np_qout,nq_out,1.0,SE,setp,-1.0,Ssetp);
     //f = J.QP.PhiTQ*Ssetp;
     jmv(Nb_in,Np_qout,-1.0,PhiTQ,Ssetp,0.0,fvec);
@@ -103,23 +103,23 @@ intT EmbedMPCSolve(realT *yp, realT *setp, realT *v, realT *Ou, realT *Odel_u, r
             } 
         #endif
         #ifdef Y_CON //y constraints exist
-            //If no uncontrolled outputs we already have prediction in y0, otherwise required
+            //If no uncontrolled outputs we already have prediction in yfree, otherwise required
             #ifdef UNCON_OUT
-                //Full prediction for constraints -> y0 = J.F*del_xm + Phiv * mdist;
-                jmv(Np_out,statesn,1.0,F,del_xm,0.0,y0);            
+                //Full prediction for constraints -> yfree = J.F*del_xm + Phiv * mdist;
+                jmv(Np_out,statesn,1.0,F,del_xm,0.0,yfree);            
                 #ifdef MEAS_DIST                            
                     //Disturbance Prediction = Phiv * mdist; 
-                    jmv(Np_out,nm_dist,1.0,Phiv,del_v,1.0,y0);
+                    jmv(Np_out,nm_dist,1.0,Phiv,del_v,1.0,yfree);
                 #endif	
             #endif
             if(nymin) { //ymin constraints exist
                 for(i = 0; i < nymin; i++)
-                    bvec[i+offset] = y0[iymin[i]];
+                    bvec[i+offset] = yfree[iymin[i]];
                 offset += nymin;
             }
             if(nymax) { //ymax constraints exist
                 for(i = 0; i < nymax; i++)
-                    bvec[i+offset] = -y0[iymax[i]];
+                    bvec[i+offset] = -yfree[iymax[i]];
                 offset += nymax;
             }
         #endif
@@ -224,7 +224,7 @@ intT EmbedMPCSolve(realT *yp, realT *setp, realT *v, realT *Ou, realT *Odel_u, r
 	
 	//Process Inputs
 	for(i = 0; i < nm_in; i++)
-		Ou[i] = up[i]+u_op[iman_u[i]]; 
+		Ou[i] = u[i]+u_op[iman_u[i]]; //not up[i], which is indexed by plant input
     //---- Process Outputs ----//
 	for(i = 0; i < states; i++) {
 		xm[i] += del_xm[i];

@@ -1474,7 +1474,7 @@ end
 %end demo_mode_Callback
 
 function doc_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-web('jmpc_main.html', '-helpbrowser');
+web('https://jonathancurrie.github.io/jMPC/','-browser');
 %end doc_menu_Callback
 
 function about_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>

@@ -17,7 +17,11 @@ yold = inf*ones(n,1);
 counter = 10;
 tol = 1e-4; %must be less than reltol of solver
 %Set ODE Options
-odeopts = odeset('Events',@events);
+if(exist('OCTAVE_VERSION','builtin'))
+    odeopts = odeset('RelTol',1e-6); %Octave cannot locate this step based event, fsolve finishes the solution
+else
+    odeopts = odeset('Events',@events);
+end
        
 %Solve For Steady State States at u0
 if(verb)

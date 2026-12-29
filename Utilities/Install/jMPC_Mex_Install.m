@@ -1,150 +1,104 @@
-%% Mex Install File
+function jMPC_Mex_Install(target)
+%jMPC_Mex_Install  Compile the MEX files of the jMPC Toolbox
+%
+%   jMPC_Mex_Install compiles all MEX files for the current platform
+%   (Windows, Linux, macOS) with the compiler selected by "mex -setup C".
+%
+%   jMPC_Mex_Install(target) compiles one group only: 'solvers', 'engine',
+%   'simulink' or 'jacobian'.
+%
+%   Linux: gcc is required (Ubuntu: sudo apt install build-essential). Intel MKL
+%   is optional everywhere. Without it, djacobi uses a built-in central
+%   difference routine.
+%
+%   The function also runs in GNU Octave, where the S Function is skipped.
 
-% There are a number of files which require compiling prior to being used
-% with this toolbox. Below are the commands required to compile the
-% relevant mex files.
+%   Jonathan Currie (C) 
+%   Control Engineering 2011-2023, platform independent version 2026
 
-%mex -setup
+if(nargin < 1 || isempty(target)), target = 'all'; end
+is_octave = exist('OCTAVE_VERSION','builtin') == 5;
 
-% Also ensure you are in the current directory of this file!
-
-%Intel MKL (Optional, modify below function for your PC if required)
-try
-    [mkl_linkseq,~,~,~,~,mkl_ver] = jMPC_FindMKL('seq');
-catch
-    mkl_ver = '';
-end
+%Absolute locations, so the current directory does not matter
+root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+src = fullfile(root,'Solvers','Source');
+solver_dir = fullfile(root,'Solvers');
+sfun_dir = fullfile(root,'Simulink','S Functions');
+qp = {'jmath.c','qp_mem.c','qp_utils.c'};
+engine = [{'jMPCEngine.c','quad_wright.c','quad_mehrotra.c','mpc_utils.c'},qp];
 
 fprintf('\n------------------------------------------------\n');
-fprintf('jMPC MEX FILE INSTALL\n\n');
+fprintf('jMPC MEX FILE INSTALL [%s]\n\n',mexext);
+want = @(name) any(strcmpi(target,{'all',name}));
 
-%% mquad_wright.c
-% Mex Version of the Wright QP Solver
-clear mquad_wright
-cd 'Solvers/Source';
-try
-    fprintf('Compiling Source: mquad_wright.c\n');
-    mex -largeArrayDims mquad_x.c quad_wright.c jmath.c qp_mem.c qp_utils.c -IInclude -output mquad_wright
-    fprintf('Build Complete\n\n');
-    movefile(['mquad_wright.' mexext],'../../Solvers/','f') 
-catch ME
-    cd '../../';
-    rethrow(ME);
+%% QP Solvers (double and single precision)
+if(want('solvers'))
+    build('mquad_wright',   [{'mquad_x.c','quad_wright.c'},qp],    {},solver_dir);
+    build('msquad_wright',  [{'msquad_x.c','quad_wright.c'},qp],   {'-DSINGLE_PREC'},solver_dir);
+    build('mquad_mehrotra', [{'mquad_x.c','quad_mehrotra.c'},qp],  {'-DMEHROTRA'},solver_dir);
+    build('msquad_mehrotra',[{'msquad_x.c','quad_mehrotra.c'},qp], {'-DSINGLE_PREC','-DMEHROTRA'},solver_dir);
 end
-cd '../../';
 
-%% msquad_wright.c
-% Mex Version [Single Precision] of the Wright QP Solver
-clear msquad_wright
-cd 'Solvers/Source';
-try
-    fprintf('Compiling Source: msquad_wright.c\n');
-    mex -largeArrayDims msquad_x.c quad_wright.c jmath.c qp_mem.c qp_utils.c -DSINGLE_PREC -IInclude -output msquad_wright
-    fprintf('Build Complete\n\n');
-    movefile(['msquad_wright.' mexext],'../../Solvers/','f') 
-catch ME
-    cd '../../';
-    rethrow(ME);
+%% MPC Simulation Engines (double and single precision)
+if(want('engine'))
+    build_engine('jMPCEngine', {'-DMEX','-DMEHROTRA'});
+    build_engine('jMPCSEngine',{'-DMEX','-DMEHROTRA','-DSINGLE_PREC'});
 end
-cd '../../';
 
-%% mquad_mehrotra.c
-% Mex Version of the Wright QP Solver
-clear mquad_mehrotra
-cd 'Solvers/Source';
-try
-    fprintf('Compiling Source: mquad_mehrotra.c\n');
-    mex -largeArrayDims mquad_x.c quad_mehrotra.c jmath.c qp_mem.c qp_utils.c -DMEHROTRA -IInclude -output mquad_mehrotra
-    fprintf('Build Complete\n\n');
-    movefile(['mquad_mehrotra.' mexext],'../../Solvers/','f') 
-catch ME
-    cd '../../';
-    rethrow(ME);
-end
-cd '../../';
-
-
-%% msquad_mehrotra.c
-% Mex Version of the Wright QP Solver
-clear msquad_mehrotra
-cd 'Solvers/Source';
-try
-    fprintf('Compiling Source: msquad_mehrotra.c\n');
-    mex -largeArrayDims msquad_x.c quad_mehrotra.c jmath.c qp_mem.c qp_utils.c -DSINGLE_PREC -DMEHROTRA -IInclude -output msquad_mehrotra
-    fprintf('Build Complete\n\n');
-    movefile(['msquad_mehrotra.' mexext],'../../Solvers/','f') 
-catch ME
-    cd '../../';
-    rethrow(ME);
-end
-cd '../../';
-
-
-%% jMPC_sfcn.c
-% C S Function MPC Controller
-fprintf('Compiling Source: jMPC_sfcn.c\n');
-clear jMPC_sfcn
-cd 'Solvers/Source';
-try
-    eval('mex -largeArrayDims jMPC_sfcn.c quad_wright.c quad_mehrotra.c jmath.c qp_mem.c qp_utils.c mpc_utils.c -IInclude -DSFUN -DMEHROTRA');
-    movefile(['jMPC_sfcn.' mexext],'../../Simulink/S Functions/','f')
-    fprintf('Build Complete\n\n');
-catch ME
-    cd '../../';
-    rethrow(ME);
-end
-cd '../../';
-
-%% jMPCEngine.c
-% Mex Version of the jMPC Engine using Simple Linear Algebra
-fprintf('Compiling Source: jMPCEngine.c\n');
-clear jMPCEngine
-cd 'Solvers/Source';   
-try
-    eval('mex -largeArrayDims jMPCEngine.c quad_wright.c quad_mehrotra.c jmath.c qp_mem.c qp_utils.c mpc_utils.c -llibut -IInclude -DMEX -DMEHROTRA');
-    movefile(['jMPCEngine.' mexext],'../../Solvers/','f')
-    fprintf('Build Complete\n\n');
-catch ME
-    cd '../../';
-    rethrow(ME);
-end
-cd '../../';
-
-
-%% jMPCSEngine.c
-% Mex Version of the jMPC Engine using Simple Linear Algebra [Single Precision]
-fprintf('Compiling Source: jMPCSEngine.c\n');
-clear jMPCSEngine
-cd 'Solvers/Source';   
-try
-    eval('mex -largeArrayDims jMPCEngine.c quad_wright.c quad_mehrotra.c jmath.c qp_mem.c qp_utils.c mpc_utils.c -llibut -IInclude -output jMPCSEngine -DMEX -DMEHROTRA -DSINGLE_PREC');
-    movefile(['jMPCSEngine.' mexext],'../../Solvers/','f')
-    fprintf('Build Complete\n\n');
-catch ME
-    cd '../../';
-    rethrow(ME);
-end
-cd '../../';
-
-%% djacobi.c
-fprintf('Compiling Source: djacobi.c\n');
-if(~isempty(mkl_ver))
-    clear djacobi
-    cd 'Solvers/Source';    
-    pre = 'mex -v -largeArrayDims djacobi.c';
-    try
-        eval([pre mkl_linkseq]);
-        movefile(['djacobi.' mexext],'../../Solvers/','f')
-        fprintf('Build Complete using MKL ver %s\n\n',mkl_ver);
-    catch ME
-        cd '../../';
-        rethrow(ME);
+%% Simulink S Function
+if(want('simulink'))
+    if(is_octave || exist('simulink','file') == 0)
+        fprintf('Simulink not found - jMPC_sfcn skipped\n\n');
+    else
+        build('jMPC_sfcn',[{'jMPC_sfcn.c','quad_wright.c','quad_mehrotra.c','mpc_utils.c'},qp],...
+              {'-DSFUN','-DMEHROTRA'},sfun_dir);
     end
-    cd '../../';
-else
-    fprintf('Intel MKL Could Not Be Found - File Skipped\n\n');
 end
 
-%%
+%% Numerical Jacobian
+if(want('jacobian'))
+    done = false;
+    if(ispc)
+        try %#ok<TRYNC> MKL is optional
+            mkl_link = jMPC_FindMKL('seq');
+            build('djacobi',{'djacobi.c'},[{'-DUSE_MKL'},strsplit(strtrim(mkl_link),' ')],solver_dir);
+            done = true;
+        end
+    end
+    if(~done), build('djacobi',{'djacobi.c'},{},solver_dir); end
+end
 fprintf('------------------------------------------------\n');
 
+    function build_engine(name,flags)
+        %libut provides Ctrl-C detection in MATLAB, but it is undocumented
+        if(is_octave)
+            build(name,engine,[flags,{'-DJMPC_NO_LIBUT'}],solver_dir);
+            return;
+        end
+        if(ispc), lib = '-llibut'; else, lib = '-lut'; end
+        try
+            build(name,engine,[flags,{lib}],solver_dir);
+        catch
+            fprintf('  libut not usable, building without Ctrl-C detection\n');
+            build(name,engine,[flags,{'-DJMPC_NO_LIBUT'}],solver_dir);
+        end
+    end
+
+    function build(name,files,flags,outdir)
+        fprintf('Compiling %s ... ',name);
+        clear(name);
+        files = cellfun(@(f) fullfile(src,f),files,'UniformOutput',false);
+        inc = ['-I' fullfile(src,'Include')];
+        if(is_octave)
+            args = [{'-O2',inc},flags,files,{'-o',fullfile(outdir,[name '.' mexext])}];
+            mkoctfile('--mex',args{:});
+        else
+            args = [{'-largeArrayDims',inc},flags,files,{'-outdir',outdir,'-output',name}];
+            mex(args{:});
+        end
+        if(exist(fullfile(outdir,[name '.' mexext]),'file') == 0)
+            error('jMPC:Mex','Compiling %s failed',name);
+        end
+        fprintf('Done\n');
+    end
+end

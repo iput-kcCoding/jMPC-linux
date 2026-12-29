@@ -72,7 +72,7 @@ classdef jSS
                     error('Unknown input form for 1 input argument - only accepts LTI ss, tf or zpk')
                 end
                 % Check for dead time
-                if(hasdelay(system))  
+                if(checkDelay(system))
                     if(system.Ts > 0) % System is discrete
                         [system,G] = delay2z(system); %Incorporate dead time into states
                         Model.Map = G;
@@ -584,5 +584,14 @@ function check_ctrl()
     c = ver('control');
     if(isempty(c))
         error('The MATLAB Control Systems Toolbox must be installed');
+    end
+end
+
+function tf = checkDelay(system)
+%GNU Octave has no hasdelay, and its LTI objects cannot hold a dead time
+    if(exist('OCTAVE_VERSION','builtin'))
+        tf = false;
+    else
+        tf = hasdelay(system);
     end
 end

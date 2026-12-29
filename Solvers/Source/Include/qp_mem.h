@@ -13,6 +13,10 @@ void freeQPMemory(void);
 #endif
 
 //Global Variables Declared in qp_mem.c
+//Hidden, so short names (z, lambda) cannot bind to other loaded libraries on Linux
+#if defined(__GNUC__) && !defined(_WIN32)
+    #pragma GCC visibility push(hidden)
+#endif
 extern PREC *qp_ptr;     //Dynamic Memory Pointer
 extern PREC *lambda;     //dual vector
 extern PREC *tslack;     //slack vector
@@ -30,6 +34,9 @@ extern PREC *RQP;        //Cholesky Matrix R
 #ifdef MEHROTRA
 extern PREC *rhs;        //Corrector rhs
 extern PREC *igr2;       //lambda/t*r2
+#endif
+#if defined(__GNUC__) && !defined(_WIN32)
+    #pragma GCC visibility pop
 #endif
 
 #ifdef MKL

@@ -88,7 +88,7 @@ int main()
 				temp.tv_sec = toc.tv_sec - tic.tv_sec;
 				temp.tv_nsec = toc.tv_nsec - tic.tv_nsec;
 			}
-			telaps[k] = (double)temp.tv_sec + (double)temp.tv_nsec / 1000;
+			telaps[k] = (double)temp.tv_sec*1e6 + (double)temp.tv_nsec / 1000; //us
 		#endif
 		
         //----- Process & Save Model Inputs -----//

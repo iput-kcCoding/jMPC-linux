@@ -50,7 +50,8 @@ end
 
 fprintf('\n- Adding jMPC Paths to MATLAB Search Path...');
 genp = genpath(cd);
-genp = regexp(genp,';','split');
+genp = regexp(genp,pathsep,'split'); %';' on Windows, ':' on Linux and macOS
+genp = genp(~cellfun(@isempty,genp));
 %Folders to exclude from adding to Matlab path
 i = 1;
 rInd{:,:,i} = strfind(genp,'Documentation'); i = i + 1;
@@ -145,13 +146,13 @@ else %old ones to remove
 
         %Everything is lowercase to aid matching
         lrpath = lower(removeP);
-        opath = regexp(lower(path),';','split');
+        opath = regexp(path,pathsep,'split'); %keep case, Linux paths are case sensitive
 
         %Find & Remove Matching Paths
         no = 0;
         for i = 1:length(opath)
             %If we find it in the current path string, remove it
-            fnd = strfind(opath{i},lrpath);        
+            fnd = strfind(lower(opath{i}),lrpath);        
             if(~isempty(fnd))  
                 rmpath(opath{i});
                 no = no + 1;
@@ -200,9 +201,12 @@ switch(mexext)
         OK = 1; return;
     case 'mexw64'
         fprintf('MATLAB %s 64bit (Windows x64) detected\n',mver.Release);
+    case 'mexa64'
+        fprintf('MATLAB %s 64bit (Linux x86-64) detected\n',mver.Release);
+        OK = checkMexFiles(cpath); return;
     otherwise      
-        warning('jMPC Toolbox contains MEX files compiled for Windows PCs only. Only MATLAB MPC simulations will be available.');
-        OK = 1; return;
+        fprintf('MATLAB %s (%s) detected\n',mver.Release,computer);
+        OK = checkMexFiles(cpath); return;
 end
 
 fprintf('\n- Checking for required pre-requisites...\n');
@@ -246,6 +250,25 @@ if(missing)
 else
     OK = true;
 end
+
+function OK = checkMexFiles(cpath)
+%Linux and macOS: the repository ships no binaries, build them when missing
+OK = 1;
+mexok = exist([cpath filesep 'Solvers' filesep 'mquad_wright.' mexext],'file') && ...
+        exist([cpath filesep 'Solvers' filesep 'jMPCEngine.' mexext],'file');
+if(mexok)
+    fprintf('Found compiled MEX files (.%s)\n',mexext);
+    return;
+end
+fprintf('\n- No MEX files found for this platform, compiling from source...\n');
+addpath([cpath filesep 'Utilities' filesep 'Install']);
+try
+    jMPC_Mex_Install;
+catch ME
+    cd(cpath);
+    warning('Compiling failed, only MATLAB code simulations will be available:\n%s\nCheck "mex -setup C" and run jMPC_Mex_Install again.',ME.message);
+end
+cd(cpath);
 
 function in = bool2yn(val)
 if (isempty(val) || val == true)

@@ -1,4 +1,8 @@
 /* A simple MEX Interface to the MKL djacobi Function
+ *
+ * Without -DUSE_MKL the Jacobian is calculated by the built-in central difference
+ * routine below, so the file compiles on any platform without Intel MKL.
+ *
  * Released Under the BSD 3-Clause License:
  * http://www.controlengineering.co.nz/Wiki/OPTI/index.php/DL/License
  *
@@ -7,8 +11,15 @@
  */
 
 #include <mex.h>
-#include <mkl.h>
 #include <string.h>
+#ifdef USE_MKL
+    #include <mkl.h>
+#else
+    #include <math.h>
+    #include <stddef.h>
+    typedef ptrdiff_t MKL_INT;
+    #define TR_SUCCESS 1501
+#endif
 
 //Matlab Data Structure
 typedef struct {
@@ -16,6 +27,32 @@ typedef struct {
      mxArray *prhs[2];
 } matlab_data;
 
+#ifndef USE_MKL
+//Central difference Jacobian, call compatible with MKL's djacobix
+static int djacobix(void (*fcn)(MKL_INT*,MKL_INT*,double*,double*,void*), const MKL_INT *n, 
+                    const MKL_INT *m, double *fjac, const double *x, const double *tol, void *data)
+{
+    MKL_INT i, j, nx = *n, mf = *m;
+    double *xt = (double*)mxMalloc((size_t)nx*sizeof(double));
+    double *fp = (double*)mxMalloc((size_t)mf*sizeof(double));
+    double *fm = (double*)mxMalloc((size_t)mf*sizeof(double));
+    
+    memcpy(xt,x,(size_t)nx*sizeof(double));
+    for(j = 0; j < nx; j++) {
+        double h = *tol * (fabs(x[j]) > 1.0 ? fabs(x[j]) : 1.0), xp, xm;
+        xp = x[j] + h; xm = x[j] - h;
+        xt[j] = xp; fcn(&mf,&nx,xt,fp,data);
+        xt[j] = xm; fcn(&mf,&nx,xt,fm,data);
+        xt[j] = x[j];
+        for(i = 0; i < mf; i++)
+            fjac[i + j*mf] = (fp[i] - fm[i])/(xp - xm); //exactly representable step
+    }
+    mxFree(xt); mxFree(fp); mxFree(fm);
+    return TR_SUCCESS;
+}
+#endif
+
+void mFun(MKL_INT *m, MKL_INT *n, double *x, double *f, void *data);
 void checkInputs(int nrhs, const mxArray *prhs[]);
 MKL_INT dummyCallForSize(const mxArray *prhs[]);
 
@@ -29,13 +66,17 @@ void mexFunction(int nlhs, mxArray *plhs[],int nrhs, const mxArray *prhs[])
     double *fjac, *status;
     
     //Internal Args
-    extern void mFun(MKL_INT*, MKL_INT*, double*, double*, void*);
     double tol = 1e-6;
     matlab_data mdata;
     
     //Check Inputs
     if(nrhs < 1) {
-        mexPrintf("This is a MEX interface to Intel MKL %d.%d R%d djacobi function\n\nUsage: [jac,status] = djacobi(fun,x,nrow)\n",__INTEL_MKL__,__INTEL_MKL_MINOR__,__INTEL_MKL_UPDATE__);
+        #ifdef USE_MKL
+            mexPrintf("This is a MEX interface to Intel MKL %d.%d R%d djacobi function\n\n",__INTEL_MKL__,__INTEL_MKL_MINOR__,__INTEL_MKL_UPDATE__);
+        #else
+            mexPrintf("Central difference Jacobian [built-in, no Intel MKL]\n\n");
+        #endif
+        mexPrintf("Usage: [jac,status] = djacobi(fun,x,nrow,tol)\n");
         return;
     }
     checkInputs(nrhs,prhs);    
@@ -57,7 +98,7 @@ void mexFunction(int nlhs, mxArray *plhs[],int nrhs, const mxArray *prhs[])
     status = mxGetPr(plhs[1]); 
 
     //Build Data Structure
-    mdata.prhs[0] = prhs[0];
+    mdata.prhs[0] = (mxArray*)prhs[0];
     mdata.prhs[1] = mxCreateDoubleMatrix(n, 1, mxREAL);
 
     //Call Jacobi Function
@@ -124,8 +165,8 @@ MKL_INT dummyCallForSize(const mxArray *prhs[])
     matlab_data mdata;
     
     mdata.plhs[0] = NULL;
-    mdata.prhs[0] = prhs[0];
-    mdata.prhs[1] = prhs[1];
+    mdata.prhs[0] = (mxArray*)prhs[0];
+    mdata.prhs[1] = (mxArray*)prhs[1];
     mexCallMATLAB(1, mdata.plhs, 2, mdata.prhs, "feval");
     m = (MKL_INT)mxGetNumberOfElements(mdata.plhs[0]);
     mxDestroyArray(mdata.plhs[0]);

@@ -1,4 +1,5 @@
 //MPC Utility Functions
+#include <stdio.h>
 #include "mpc_utils.h"
 
 //Check and return structure field
@@ -33,6 +34,10 @@ mxArray *getClassProp(const mxArray *prhs, const char *classname, const char *pr
     char errmsg[256];
     mxArray *data;
     
+    //GNU Octave cannot read classdef properties from C, there the caller passes a structure
+    if(mxIsStruct(prhs))
+        return getStructArg(prhs,classname,propname);
+
     if(!mxIsClass(prhs,classname)) {
         sprintf(errmsg,"jMPC %s Input Error: The specified class object is not a '%s' object!\n",BUILD_TYPE,classname);
         mexErrMsgTxt(errmsg);

@@ -24,7 +24,7 @@ if(strcmpi(simmode,'save'))
 end
     
 clear varargin
-saveloc = 'Utilities\Install\Test Results\mpc_test';
+saveloc = fullfile('Utilities','Install','Test Results','mpc_test');
 testno = 1;
 
 %% Oscillatory SISO

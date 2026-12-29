@@ -95,11 +95,11 @@ end
 %Output dir
 copytb = false;
 if(isempty(opts.dir))
-    odir = [cd '\'];
+    odir = [cd filesep];
 else
     odir = opts.dir;
-    if(odir(end) ~= '\')
-        odir = [odir '\'];
+    if(~any(odir(end) == '/\'))
+        odir = [odir filesep];
     end
     copytb = true;
 end
@@ -110,11 +110,9 @@ if(verb), fprintf('1)  Creating Embedded Header File "jMPC_embed.h" ... '); end
 %Open & Write Header
 fid = fopen_embed([odir 'jMPC_embed.h'],embedver);
 
-%If benchmarking, assume we have standard libraries for memcpy etc
-if(opts.genbench)
-    fprintf(fid,'//Common Headers\n');
-    fprintf(fid,'#include <string.h>\n');
-end
+%The generated code uses memcpy (implicit declarations are errors in recent compilers)
+fprintf(fid,'//Common Headers\n');
+fprintf(fid,'#include <string.h>\n');
 
 %Add Type Definitions
 fprintf(fid,'\n//Type Definitions\n');
@@ -287,12 +285,13 @@ if(~isempty(simopts))
     if(opts.genbench)
         if(verb), fprintf('5b) Creating MPC Benchmark Source File "benchMPC.c" ... '); end
         fid = fopen_embed([odir 'benchMPC.c'],embedver);
+        fprintf(fid,'#ifndef _POSIX_C_SOURCE\n#define _POSIX_C_SOURCE 200112L\n#endif\n');
         %Add new includes
         fprintf(fid,'#include "jMPC_embed.h"\n');
         %Add timing headers
         switch(lower(opts.arch))
-            case 'generic'
-                fprintf(fid,'#include <Windows.h>\n');
+            case 'generic' %Windows or POSIX, decided by the compiler
+                fprintf(fid,'#ifdef _WIN32\n#include <windows.h>\n#else\n#include <time.h>\n#endif\n');
             case 'arm' %assume linux
                 fprintf(fid,'#include <time.h>\n');
         end
@@ -357,13 +356,13 @@ if(opts.verifyqp || opts.verifympc)
                 if(verb), jmpcwarn('jMPC:Embed','Unconstrained MPC - No QP To Verify'); end
             else
                 clear mexTestQP
-                cstr = ['mex -largeArrayDims "' odir 'mexTestQP.c" "' odir 'jMPC_QP.c" "' odir 'jMPC_math.c" "' odir 'jMPC_constants.c"'];                
+                cstr = ['mex -largeArrayDims "' odir 'mexTestQP.c" "' odir 'jMPC_qp.c" "' odir 'jMPC_math.c" "' odir 'jMPC_constants.c"'];                
                 if(verb), fprintf('Compiling MEX QP Testbench... '); end
-                eval(cstr);
+                eval(cstr); rehash;
                 if(verb), fprintf('Done\n'); end
                 if(copytb)
                     try
-                        copyfile([cd '\mexTestQP.' mexext],[odir 'mexTestQP.' mexext],'f');
+                        copyfile([cd filesep 'mexTestQP.' mexext],[odir 'mexTestQP.' mexext],'f');
                     catch
                     end
                 end
@@ -374,13 +373,13 @@ if(opts.verifyqp || opts.verifympc)
             if(verb), fprintf('Compiling MEX MPC Testbench... '); end
             cstr = ['mex -largeArrayDims "' odir 'mexTestMPC.c" "' odir 'jMPC_engine.c" "' odir 'jMPC_math.c" "' odir 'jMPC_constants.c"']; 
             if(~J.constraints.uncon)
-                cstr = [cstr ' "' odir 'jMPC_QP.c"'];
+                cstr = [cstr ' "' odir 'jMPC_qp.c"'];
             end
-            eval(cstr);
+            eval(cstr); rehash;
             if(verb), fprintf('Done\n'); end
             if(copytb)
                 try
-                    copyfile([cd '\mexTestMPC.' mexext],[odir 'mexTestMPC.' mexext],'f');
+                    copyfile([cd filesep 'mexTestMPC.' mexext],[odir 'mexTestMPC.' mexext],'f');
                 catch
                 end
             end
@@ -503,7 +502,7 @@ end
 str(1:ind+13) = [];
 
 %Remove extra line returns (matlab adds them)
-ind = strfind(str,13); str(ind) = []; 
+str(double(str) == 13) = []; 
 
 %Check and replace if required precision
 if(strcmp(prec,'float'))
@@ -515,7 +514,7 @@ if(strcmp(prec,'float'))
     str = regexprep(str,'0\.5','0.5F');
     str = regexprep(str,'0\.1 ','0.1F ');
     str = regexprep(str,'0\.1,','0.1F,'); 
-    str = regexprep(str,'0\.1)','0.1F)'); 
+    str = regexprep(str,'0\.1\)','0.1F)'); 
     str = regexprep(str,'0\.1;','0.1F;'); 
     str = regexprep(str,'0\.999995','0.999995F');
     str = regexprep(str,'0\.99999 ','0.99999F ');
@@ -649,7 +648,7 @@ fprintf(fid,'//-- Global Variables --//\n');
 write_arr(fid,zeros(statesnm,1),'Kys');
 write_arr(fid,NaN(statesn,1),'K');
 write_arr(fid,NaN(J.sizes.n_out,1),'ys');
-write_arr(fid,zeros(Np_out,1),'y0');
+write_arr(fid,zeros(Np_out,1),'yfree');
 if(J.sizes.nq_out ~= J.sizes.n_out)
     write_arr(fid,NaN(statesnq,1),'qp_del_xm');
 end    

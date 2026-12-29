@@ -245,7 +245,7 @@ if(strcmp(mode,'detail'))
                 else
                     yl = ylim; ymax = yl(2);
                 end
-                if(abs(minDin--con.delu(iu)) < abs(maxDin/10))
+                if(abs(minDin+con.delu(iu)) < abs(maxDin/10))
                     hold on                        
                     plot([0 T],[-con.delu(iu) -con.delu(iu)],':k');
                     hold off

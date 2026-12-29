@@ -5,6 +5,7 @@
 #include <qp_header.h>
 #include <qp_mem.h>
 #include <mex.h>
+#include <string.h>
 #include <jmath.h>
 #include <math.h>
 #ifdef SINGLE_PREC

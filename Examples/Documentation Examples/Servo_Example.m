@@ -39,8 +39,8 @@ B = [0;
      0;
      kT/(R*JM)];
 C = [1 0 0 0];          %Plant Output
-Cm = [1    0   0     0; %Model contains unmeasured outputs
-     k0   0   -k0/p 0];
+Cm = [1,   0,  0,    0; %Model contains unmeasured outputs
+      k0,  0,  -k0/p, 0];
 D = 0;
 
 %Create jSS Plant

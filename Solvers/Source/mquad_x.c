@@ -2,6 +2,7 @@
 //Mex Interface to a C Version of Wright/Mehrotra [Double Precision]
 -------------------------------------------------------------------------*/
 #include <mex.h>
+#include <string.h>
 #include <qp_header.h>
 #include <qp_mem.h>
 

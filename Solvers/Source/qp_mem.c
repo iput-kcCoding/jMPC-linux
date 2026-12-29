@@ -1,8 +1,8 @@
 // QP Memory Allocation Routines
 // Jonathan Currie 2011-2013
 
+#include "jmpc_platform.h"
 #include <qp_mem.h>
-#include <stdlib.h>
 
 //Global Variables
 PREC *qp_ptr;     
@@ -38,7 +38,7 @@ int getQPMemory(int mc, int ndec)
     #ifdef MKL
         qp_ptr = (PREC*)mkl_malloc(len*sizeof(PREC),16);
     #else
-        qp_ptr = (PREC*)_aligned_malloc(len*sizeof(PREC),16);
+        qp_ptr = (PREC*)jmpc_aligned_malloc(len*sizeof(PREC),16);
     #endif
     if(qp_ptr == NULL)
         return 0;
@@ -83,6 +83,6 @@ void freeQPMemory(void)
         mkl_free(qp_ptr); 
         mkl_free(ipiv);
     #else
-        _aligned_free(qp_ptr); 
+        jmpc_aligned_free(qp_ptr); 
     #endif
 }
