@@ -1,0 +1,2 @@
+html[data-theme="light"] { --pst-color-primary: #a21836; --pst-color-link: #a21836; --pst-color-link-hover: #711126; --pst-color-inline-code: #711126; }
+html[data-theme="dark"] { --pst-color-primary: #f08ba0; --pst-color-link: #f08ba0; --pst-color-link-hover: #f8c0cb; }

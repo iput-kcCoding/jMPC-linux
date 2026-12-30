@@ -51,6 +51,11 @@ MATLAB contains its own LaTeX. Octave needs the Qt graphics, `latex` and `dvipng
 The numbers on the axes keep the normal font in Octave, because Octave 8.4 can crash when it
 prints them with LaTeX.
 
+## Documentation
+
+The folder `Documentation` is a Sphinx project now. `make html` and `make latexpdf` build it,
+see `Documentation/README.md`.
+
 ## Test status
 
 Tested on Ubuntu 24.04, GCC 13, GNU Octave 8.4 (control 4.0.1):
