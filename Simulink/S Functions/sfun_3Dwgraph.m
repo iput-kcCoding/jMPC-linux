@@ -267,7 +267,7 @@ for i = 1:len
                   'YColor',   'w', ...
                   'XTick',    [],...
                   'Drawmode', 'fast');
-    set(ud.Axes{i}, 'Title', title(titles{i}, 'Color', 'w'));    
+    set(ud.Axes{i}, 'Title', jmpclabel(@title,jmpctex(titles{i}), 'Color', 'w'));    
     ud.Line{i} = line(0, 0, 'EraseMode', 'None', 'Color', 'y', 'LineStyle', '-');  
 end
 

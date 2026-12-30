@@ -179,8 +179,8 @@ function FigHandle=CreateSfunFigure(block)
     ud.AxHandle = axes('Units','normalized','XLim',[0 block.DialogPrm(2).Data*block.DialogPrm(1).Data],...
                         'YLim',[y_lim(1) y_lim(2)],'Drawmode','fast','Visible','on','NextPlot','add','Xtick',[]);
     %Labels                
-    xlabel('Time');
-    ylabel('Amplitude');
+    jmpclabel(@xlabel,'Time');
+    jmpclabel(@ylabel,'Amplitude');
     %Graphics
     ud.head = line('color','r','Marker','.','markersize',15,'xdata',[],'ydata',[]);
     ud.tail = line('color','b','LineStyle','-','xdata',[],'ydata',[]);

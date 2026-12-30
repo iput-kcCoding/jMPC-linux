@@ -76,13 +76,13 @@ hold on; stairs(k,simres.setp(1:simres.T+1,:),'k--'); hold off;
 yl = ylim;
 axis([0 simres.T yl(1)+yl(1)/10, yl(2)+yl(2)/10]);
 if(plot_model) 
-    title('Outputs: y_p(k) & y_m(k)');    
+    jmpclabel(@title,'Outputs: $y_p(k)$ \& $y_m(k)$');    
 elseif(n_out ~= nm_out)
-    title('Outputs: y_p(k) & Unmeasured Outputs y_m(k)');
+    jmpclabel(@title,'Outputs: $y_p(k)$ \& Unmeasured Outputs $y_m(k)$');
 else
-    title('Outputs: y_p(k)'); 
+    jmpclabel(@title,'Outputs: $y_p(k)$'); 
 end
-ylabel('Amplitude');
+jmpclabel(@ylabel,'Amplitude');
 grid on;
 
 
@@ -94,12 +94,12 @@ else
     plot(k,xp);
 end
 if(plot_model) 
-    title('States: x_p(k) & x_m(k)');    
+    jmpclabel(@title,'States: $x_p(k)$ \& $x_m(k)$');    
 else
-    title('States: x_p(k)'); 
+    jmpclabel(@title,'States: $x_p(k)$'); 
 end
 axis([0 simres.T ylim]);
-ylabel('Amplitude');
+jmpclabel(@ylabel,'Amplitude');
 grid on;
 
  % Plot Input
@@ -108,10 +108,10 @@ if(nm_dist > 0)
     [ta,ua] = stairs(k,u(:,iman_u));
     [tb,ub] = stairs(k,u(:,imeas_dist));
     plot(ta,ua,tb,ub,'-.');
-    title('Input: u(k) & Measured Disturbances: v(k)'); xlabel('Sample'); ylabel('Amplitude');
+    jmpclabel(@title,'Input: $u(k)$ \& Measured Disturbances: $v(k)$'); jmpclabel(@xlabel,'Sample'); jmpclabel(@ylabel,'Amplitude');
 else
     stairs(k,u)
-    title('Input: u(k)'); xlabel('Sample'); ylabel('Amplitude');
+    jmpclabel(@title,'Input: $u(k)$'); jmpclabel(@xlabel,'Sample'); jmpclabel(@ylabel,'Amplitude');
 end
 axis([0 simres.T ylim]);
 grid on;
@@ -119,7 +119,7 @@ grid on;
 %Plot Change in Input
 subplot(2,col,porder(4));
 stairs(k,del_u)
-title('Change in Input: \Delta u(k)'); xlabel('Sample'); ylabel('Amplitude');
+jmpclabel(@title,'Change in Input: $\Delta u(k)$'); jmpclabel(@xlabel,'Sample'); jmpclabel(@ylabel,'Amplitude');
 axis([0 simres.T ylim]);
 grid on;
 
@@ -128,14 +128,14 @@ if(simres.opts.dist)
     subplot(2,col,porder(5));
     plot(k,simres.ydist)
     axis([0 simres.T ylim]);
-    title('Measurement Noise'); ylabel('Amplitude');
+    jmpclabel(@title,'Measurement Noise'); jmpclabel(@ylabel,'Amplitude');
     grid on;
 
     %Plot Input Disturbance
     subplot(2,col,porder(6));
     stairs(k,simres.udist(1:simres.T+1,:))
     axis([0 simres.T ylim]);
-    title('Unmeasured Input Disturbance'); xlabel('Sample'); ylabel('Amplitude');
+    jmpclabel(@title,'Unmeasured Input Disturbance'); jmpclabel(@xlabel,'Sample'); jmpclabel(@ylabel,'Amplitude');
     grid on;
 end
 
@@ -170,10 +170,10 @@ if(strcmp(mode,'detail'))
         subplot(rows,2,plot1);
         if(any(i == imeas_dist)) %Measured Disturbance
             stairs(k,u(1:T+1,imeas_dist(id)),'color',[0.2 0.6 0.6])
-            if(inNlabel); title(['u_' num2str(i) ': ' MPCobj.mpcopts.InputNames{imeas_dist(id)} ' (MeasDist)']); else title(['u_',num2str(i)]); end
-            if(inUlabel); ylabel(['[' MPCobj.mpcopts.InputUnits{imeas_dist(id)} ']']); else ylabel('Amplitude'); end        
+            if(inNlabel); jmpclabel(@title,['$u_{' num2str(i) '}$: ' jmpctex(MPCobj.mpcopts.InputNames{imeas_dist(id)}) ' (MeasDist)']); else jmpclabel(@title,['$u_{' num2str(i) '}$']); end
+            if(inUlabel); jmpclabel(@ylabel,['[' jmpctex(MPCobj.mpcopts.InputUnits{imeas_dist(id)}) ']']); else jmpclabel(@ylabel,'Amplitude'); end        
             if(i == n_in)
-                xlabel('Sample');
+                jmpclabel(@xlabel,'Sample');
             end  
             axis([0 simres.T ylim]);
             grid on;
@@ -213,11 +213,11 @@ if(strcmp(mode,'detail'))
             else
                 axis([0 simres.T ylim]);
             end
-            if(inNlabel); title(['u_' num2str(i) ': ' MPCobj.mpcopts.InputNames{iman_u(iu)}]); else title(['u_',num2str(i)]); end
-            if(inUlabel); ylabel(['[' MPCobj.mpcopts.InputUnits{iman_u(iu)} ']']); else ylabel('Amplitude'); end        
+            if(inNlabel); jmpclabel(@title,['$u_{' num2str(i) '}$: ' jmpctex(MPCobj.mpcopts.InputNames{iman_u(iu)})]); else jmpclabel(@title,['$u_{' num2str(i) '}$']); end
+            if(inUlabel); jmpclabel(@ylabel,['[' jmpctex(MPCobj.mpcopts.InputUnits{iman_u(iu)}) ']']); else jmpclabel(@ylabel,'Amplitude'); end        
             grid on;
             if(i == n_in)
-                xlabel('Sample');
+                jmpclabel(@xlabel,'Sample');
             end
         end
 
@@ -225,9 +225,9 @@ if(strcmp(mode,'detail'))
         subplot(rows,2,plot2);
         if(any(i == imeas_dist)) %Measured Disturbance
             stairs(k,v(1:T+1,id),'m')
-            if(inNlabel); title(['\Deltau_' num2str(i) ': Change in ' MPCobj.mpcopts.InputNames{imeas_dist(id)} ' (MeasDist)']); else title(['\Deltau_',num2str(i)]); end      
+            if(inNlabel); jmpclabel(@title,['$\Delta u_{' num2str(i) '}$: Change in ' jmpctex(MPCobj.mpcopts.InputNames{imeas_dist(id)}) ' (MeasDist)']); else jmpclabel(@title,['$\Delta u_{' num2str(i) '}$']); end      
             if(i == n_in)
-                xlabel('Sample');
+                jmpclabel(@xlabel,'Sample');
             end            
             id = id + 1;
             axis([0 simres.T ylim]);
@@ -257,10 +257,10 @@ if(strcmp(mode,'detail'))
             else
                 axis([0 simres.T ylim]);
             end
-            if(inNlabel); title(['\Deltau_' num2str(i) ': Change in ' MPCobj.mpcopts.InputNames{iman_u(iu)}]); else title(['\Deltau_',num2str(i)]); end
+            if(inNlabel); jmpclabel(@title,['$\Delta u_{' num2str(i) '}$: Change in ' jmpctex(MPCobj.mpcopts.InputNames{iman_u(iu)})]); else jmpclabel(@title,['$\Delta u_{' num2str(i) '}$']); end
             grid on;
             if(i == n_in)
-                xlabel('Sample');
+                jmpclabel(@xlabel,'Sample');
             end
             iu = iu + 1;
         end
@@ -340,17 +340,17 @@ if(strcmp(mode,'detail'))
         end         
         if(outNlabel)
             if(any(i == iumeas_out))
-                title(['y_' num2str(i) ': ' MPCobj.mpcopts.OutputNames{i} ' (Unmeasured)']); 
+                jmpclabel(@title,['$y_{' num2str(i) '}$: ' jmpctex(MPCobj.mpcopts.OutputNames{i}) ' (Unmeasured)']); 
             else
-                title(['y_' num2str(i) ': ' MPCobj.mpcopts.OutputNames{i}]); 
+                jmpclabel(@title,['$y_{' num2str(i) '}$: ' jmpctex(MPCobj.mpcopts.OutputNames{i})]); 
             end
         else
-            title(['y_',num2str(i)]);
+            jmpclabel(@title,['$y_{' num2str(i) '}$']);
         end
-        if(outUlabel); ylabel(['[' MPCobj.mpcopts.OutputUnits{i} ']']); else ylabel('Amplitude'); end
+        if(outUlabel); jmpclabel(@ylabel,['[' jmpctex(MPCobj.mpcopts.OutputUnits{i}) ']']); else jmpclabel(@ylabel,'Amplitude'); end
         grid on;
         if(i == n_out)
-            xlabel('Sample');
+            jmpclabel(@xlabel,'Sample');
         end
     end
 end

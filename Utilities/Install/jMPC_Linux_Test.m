@@ -23,6 +23,16 @@ for i = 1:length(solvers)
     fprintf('%-16s %12.2e %12.2e  %s\n',solvers{i},cold,warm,verdict(pass));
 end
 
+%% Plot labels
+labels = {'mol/m^3','mol/$\mathrm{m}^{3}$'; 'x_1','$x_{1}$'; '50 % & more','50 \% \& more'; ...
+          '[\circ]','[$^\circ$]'; '\Delta T_{in}','$\Delta T_{\mathrm{in}}$'; '$\theta_1$','$\theta_1$'; '',''};
+pass = true;
+for i = 1:size(labels,1)
+    pass = pass && strcmp(jmpctex(labels{i,1}),labels{i,2});
+end
+ok = ok && pass;
+fprintf('\nLaTeX plot labels: %s\n',verdict(pass));
+
 %% Simulations
 modes = {'quad_mehrotra','Matlab'; 'mquad_mehrotra','Matlab'; 'mquad_mehrotra','Mex'};
 fprintf('\n%4s  %-26s %12s %12s %10s\n','Case','Mode','max|yp-ref|','max|u-ref|','QP iters');

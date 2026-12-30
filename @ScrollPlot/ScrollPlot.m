@@ -90,13 +90,13 @@ classdef ScrollPlot
                 %Create Axes
                 S.AxesHandle(1) = axes('Units','normalized','XLim',[0 Ts*Frame_Size],'YLim',y_lim...
                                 ,'Drawmode','fast','Visible','on','Xtick',[],'Position',[0.08 0.08 0.65 0.85]);
-                ylabel('Amplitude');
-                xlabel('Time');
-                title('Present');
+                jmpclabel(@ylabel,'Amplitude');
+                jmpclabel(@xlabel,'Time');
+                jmpclabel(@title,'Present');
                 S.AxesHandle(2) = axes('Units','normalized','XLim',[0 Ts*Np],'YLim',y_lim...
                                 ,'Drawmode','fast','Visible','on','Xtick',[],'Ytick',[],...
                                 'Position',[0.733 0.08 0.25 0.85]);
-                title('Prediction');
+                jmpclabel(@title,'Prediction');
             end
             
             %Calculate Aspect Ratio (needs work)

@@ -131,40 +131,40 @@ clf;
 subplot(321);
 plot(k,yp(1,idx)*180/pi,'r'); hold on; plot(k,setp(1,idx)*180/pi,'--','color',jcolour('spgrey')); hold off;
 set(gca,'XTickLabel',[],'ylim',[0 20],'xlim',[0 (T-1)*Ts]); 
-ylabel('Elevation [\circ]'); 
+jmpclabel(@ylabel,'Elevation [$^\circ$]'); 
 
 subplot(322);
 plot(k,yp(2,idx)*180/pi,'r');
 h = hline([pitch*180/pi;-pitch*180/pi],':'); set(h,'color',jcolour('softgrey'));
 set(gca,'XTickLabel',[],'ylim',[-(pitch)*180/pi-20 (pitch)*180/pi+20],'xlim',[0 (T-1)*Ts]);
-ylabel('Pitch [\circ]');
+jmpclabel(@ylabel,'Pitch [$^\circ$]');
 
 subplot(323);
 plot(k,yp(3,idx)*180/pi,'r'); hold on; plot(k,setp(2,idx)*180/pi,'--','color',jcolour('spgrey')); hold off;
 % h = hline(-1.1*180/pi,'r:'); set(h,'color',jcolour('softgrey'));
 set(gca,'XTickLabel',[],'ylim',[-150 150],'xlim',[0 (T-1)*Ts]);
-ylabel('Rotation [\circ]'); 
+jmpclabel(@ylabel,'Rotation [$^\circ$]'); 
 
 subplot(324);
 stairs(k,u(:,idx)');
 hline(20,'b:');
 set(gca,'XTickLabel',[],'ylim',[-10 24],'xlim',[0 (T-1)*Ts]);
-ylabel('Motor Voltage [V]'); 
+jmpclabel(@ylabel,'Motor Voltage [V]'); 
 
 subplot(325);
 stairs(k,iter(idx),'color',[0.7 0.3 0.2]);
 set(gca,'ylim',[0 12],'xlim',[0 (T-1)*Ts]);
-text(17,11,sprintf('Max %d',max(iter)));
-ylabel('QP Iterations'); xlabel('Simulation Time [s]');
+jmpclabel(@(varargin) text(17,11,varargin{:}),sprintf('Max %d',max(iter)));
+jmpclabel(@ylabel,'QP Iterations'); jmpclabel(@xlabel,'Simulation Time [s]');
 
 subplot(326); time(1) = 0;
 stairs(k,time(idx)/1e3,'m');
 set(gca,'ylim',[0 20],'xlim',[0 (T-1)*Ts]); 
-text(13,17,sprintf('Max %1.2fms',max(time/1e3)));
-ylabel('Execution Time [ms]'); xlabel('Simulation Time [s]');
+jmpclabel(@(varargin) text(13,17,varargin{:}),sprintf('Max %1.2f ms',max(time/1e3)));
+jmpclabel(@ylabel,'Execution Time [ms]'); jmpclabel(@xlabel,'Simulation Time [s]');
 
 axes('Position',[0 0 1 1],'Visible','off','Tag','CommonTitle');
-text(0.3,0.98,'Embedded MPC Control of the 3DOF Helicopter')
+jmpclabel(@(varargin) text(0.3,0.98,varargin{:}),'Embedded MPC Control of the 3DOF Helicopter');
 
 % squeezefigs(3,3,-0.1,[],false)
 % boldfigs(2,13)

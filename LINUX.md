@@ -36,6 +36,21 @@ If MATLAB's `libut` cannot be linked, add `-DJMPC_NO_LIBUT` (Ctrl-C then no long
 | `jMPCEmbed.c` | bug fix: `Ou` read the wrong element when a measured disturbance precedes a manipulated input |
 | Steady state solver | in Octave the event based stop is replaced by integration plus `fsolve` |
 
+## LaTeX text in plots
+
+All plots typeset titles, axis labels, legends and axis numbers with the LaTeX interpreter.
+Names and units from `jMPCset` may be plain text, simple TeX markup or LaTeX:
+
+```matlab
+opts = jMPCset('InputNames',{'Pump 1','$q_{\mathrm{in}}$'},'InputUnits',{'V','m^3/s'});
+jMPCinterpreter('tex')     % back to the fonts of jMPC 3.22, 'latex' is the default
+```
+
+MATLAB contains its own LaTeX. Octave needs the Qt graphics, `latex` and `dvipng`
+(`sudo apt install texlive-latex-base dvipng`), otherwise it falls back to `'tex'`.
+The numbers on the axes keep the normal font in Octave, because Octave 8.4 can crash when it
+prints them with LaTeX.
+
 ## Test status
 
 Tested on Ubuntu 24.04, GCC 13, GNU Octave 8.4 (control 4.0.1):
@@ -51,4 +66,5 @@ NOT tested, because no MATLAB licence was available. Please check in MATLAB on L
 1. `jMPC_Install` and `jMPC_Install_Test`
 2. `jMPC_Mex_Install('simulink')`, then `sim(MPC1,simopts,'Simulink')` and the models in `Simulink/`
 3. `jGUI` (a GUIDE figure; layout and fonts may differ)
-4. PIL over a serial port (`/dev/ttyUSB0` or `/dev/ttyACM0` instead of `COMx`)
+4. The LaTeX labels of `plot`, `compare`, `jGUI` and the scrolling plots
+5. PIL over a serial port (`/dev/ttyUSB0` or `/dev/ttyACM0` instead of `COMx`)

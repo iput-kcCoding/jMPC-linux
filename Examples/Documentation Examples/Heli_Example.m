@@ -124,12 +124,12 @@ clf;
 subplot(121)
 plot(k,y,kk,sp,'k--')
 axis([1 T+1 -1.2 2.5])
-title('Linear Outputs: y_p(k)');
-ylabel('Amplitude');
+jmpclabel(@title,'Linear Outputs: $y_p(k)$');
+jmpclabel(@ylabel,'Amplitude');
 grid on;
 
 subplot(122)
 plot(k,ynl,kk,sp,'k--')
 axis([1 T+1 -1.2 2.5])
-title('Nonlinear Outputs: y_p(k)')
+jmpclabel(@title,'Nonlinear Outputs: $y_p(k)$')
 grid on;

@@ -60,7 +60,7 @@ try
     set(gca,'XTickla','');
 catch
 end
-title('Plant Output: yp(k)'); ylabel('Amplitude');
+jmpclabel(@title,'Plant Output: $y_p(k)$'); jmpclabel(@ylabel,'Amplitude');
 
 % Plot Input
 subplot(412);
@@ -78,7 +78,7 @@ try
     set(gca,'XTickla','');
 catch
 end
-title('Input: u(k)'); ylabel('Amplitude');
+jmpclabel(@title,'Input: $u(k)$'); jmpclabel(@ylabel,'Amplitude');
 
 %Plot Computation Time
 subplot(413);
@@ -86,12 +86,12 @@ h(3) = gca;
 if(~isempty(t))
     if(max(t) < 0.3)
         t = t*1e3; 
-        lab = 'Time (\mus)'; tunit = '\mus'; funit = 'kHz';
+        lab = 'Time ($\mu$s)'; tunit = '$\mu$s'; funit = 'kHz';
     else
         lab = 'Time (ms)'; tunit = 'ms'; funit = 'Hz';
     end
     stairs(k,t,'m'); 
-    title(sprintf('Computation Time [Average %1.2f%s, Max %1.2f%s (%1.2f%s)]',mean(t),tunit,max(t),tunit,1/max(t)*1e3,funit)); ylabel(lab);
+    jmpclabel(@title,sprintf('Computation Time [Average %1.2f%s, Max %1.2f%s (%1.2f%s)]',mean(t),tunit,max(t),tunit,1/max(t)*1e3,funit)); jmpclabel(@ylabel,lab);
     try
         set(gca,'XTickla',''); ylim([min(t)-min(t)/10 max(t)+max(t)/10]);
     catch
@@ -110,8 +110,8 @@ if(~isempty(iter))
             ylim([yl(1) yl(2)+1]);
         end
     end
-    title(sprintf('QP Iterations [Total %d, Max %d]',sum(iter),max(iter))); ylabel('# Iterations'); 
-    xlabel('Sample (k)');
+    jmpclabel(@title,sprintf('QP Iterations [Total %d, Max %d]',sum(iter),max(iter))); jmpclabel(@ylabel,'\# Iterations'); 
+    jmpclabel(@xlabel,'Sample ($k$)');
 end
 
 if(isfield(simres.timing,'rhs') && mode) %Timing detail not available from MEX
@@ -131,9 +131,9 @@ if(isfield(simres.timing,'rhs') && mode) %Timing detail not available from MEX
 
     %Group & Plot
     y = [state_est rhs glob del_u model qp]*1000;
-    bar(y,'stack')
+    bar(y,'stacked')
     axis([0 simres.T ylim])
-    legend('State Estimation','RHS Update','Global Minimum Check','Delta U Update','Model Simulation','QP Solve')
-    if(~mode); title('MPC Timing Breakdown'); end;
-    xlabel('Sample (k)'); ylabel('Time (ms)');
+    jmpclabel(@legend,{'State Estimation','RHS Update','Global Minimum Check','$\Delta U$ Update','Model Simulation','QP Solve'});
+    if(~mode); jmpclabel(@title,'MPC Timing Breakdown'); end;
+    jmpclabel(@xlabel,'Sample ($k$)'); jmpclabel(@ylabel,'Time (ms)');
 end

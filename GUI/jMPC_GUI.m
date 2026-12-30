@@ -51,10 +51,10 @@ clc
 guiver = jMPCver();
 set(gcf,'Name','jMPC Simulation Tool');
 %Setup Axes
-axes(handles.outPres); cla; title('Past & Present Outputs'); xlabel('Time'); ylabel('Amplitude')   %#ok<MAXES>
-axes(handles.inPres); cla; title('Past & Present Inputs'); xlabel('Time'); ylabel('Amplitude') %#ok<MAXES>
-axes(handles.outPred); cla; title('Predicted Outputs'); %#ok<MAXES>
-axes(handles.inPred); cla; title('Future Inputs') %#ok<MAXES>
+axes(handles.outPres); cla; jmpclabel(@title,'Past \& Present Outputs'); jmpclabel(@xlabel,'Time'); jmpclabel(@ylabel,'Amplitude')   %#ok<MAXES>
+axes(handles.inPres); cla; jmpclabel(@title,'Past \& Present Inputs'); jmpclabel(@xlabel,'Time'); jmpclabel(@ylabel,'Amplitude') %#ok<MAXES>
+axes(handles.outPred); cla; jmpclabel(@title,'Predicted Outputs'); %#ok<MAXES>
+axes(handles.inPred); cla; jmpclabel(@title,'Future Inputs') %#ok<MAXES>
 %Setup GUI Objects
 set(handles.pause_button,'Enable','off');
 set(handles.sim_panel,'UserData',0);
