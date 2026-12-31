@@ -18,3 +18,6 @@ See the paper [here](https://www.researchgate.net/publication/262358489_A_cost_e
   PUBLISHER = {Inderscience Enterprises Ltd}
 }
 ```
+
+## Linux version
+J. Currie and I. Kasiyanto, "jMPC-linux: a port of the jMPC Toolbox 3.22 to Linux," Zenodo (2026), [doi:10.5281/zenodo.25824377](https://doi.org/10.5281/zenodo.25824377)

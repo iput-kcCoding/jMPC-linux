@@ -3,6 +3,8 @@ message: If you use this software, please cite it as below.
 title: "jMPC-linux: a port of the jMPC Toolbox 3.22 to Linux"
 type: software
 version: 3.22-linux1
+date-released: 2026-12-31
+doi: 10.5281/zenodo.25824377
 license: BSD-3-Clause
 repository-code: https://github.com/iput-kcCoding/jMPC-linux
 abstract: >-
