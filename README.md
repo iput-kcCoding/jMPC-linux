@@ -1,5 +1,7 @@
 # jMPC on Linux
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25824377.svg)](https://doi.org/10.5281/zenodo.25824377)
+
 This is a port of the [jMPC Toolbox](https://github.com/jonathancurrie/jMPC) 3.22 by Jonathan Currie to
 Linux, for MATLAB and GNU Octave. The port is independent: it is not maintained or endorsed by the author
 of jMPC. The algorithms are unchanged.
@@ -20,6 +22,9 @@ jMPC_GUI_Test      % runs the examples in the graphical interface
 The [documentation](https://iput-kccoding.github.io/jMPC-linux/) explains the toolbox and its examples.
 [LINUX.md](LINUX.md) describes the installation, the changes and the test status. A Python version is
 available as [pyjmpc](https://github.com/iput-kcCoding/pyjmpc).
+
+Please cite the Linux version with the DOI [10.5281/zenodo.25824377](https://doi.org/10.5281/zenodo.25824377), and the
+[paper on jMPC](https://iput-kccoding.github.io/jMPC-linux/citation.html) by Currie, Prince-Pike and Wilson.
 
 The port was developed with the assistance of an AI model (Claude, Anthropic). It is under the 3-clause BSD
 license like jMPC, see [LICENSE](LICENSE).
