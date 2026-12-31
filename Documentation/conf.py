@@ -28,7 +28,7 @@ html_css_files = ["custom.css"]
 # A local copy, so that formulas also work without an internet connection.
 mathjax_path = "mathjax/tex-svg.js"
 html_theme_options = {
-    "repository_url": "https://github.com/jonathancurrie/jMPC",
+    "repository_url": "https://github.com/iput-kcCoding/jMPC-linux",
     "use_repository_button": True,
     "use_issues_button": True,
     "show_navbar_depth": 1,

@@ -1,6 +1,6 @@
 # jMPC on Linux
 
-This branch makes jMPC v3.22 (upstream commit 756b9db) build and run on Linux. The Windows path
+This repository makes jMPC v3.22 (upstream commit 756b9db) build and run on Linux. The Windows path
 through the code is kept. Algorithms are unchanged.
 
 ## Install
@@ -8,7 +8,7 @@ through the code is kept. Algorithms are unchanged.
 MATLAB (needs a compiler supported by your release, see `mex -setup C`):
 
 ```matlab
-cd jMPC
+cd jMPC-linux
 jMPC_Install          % adds the paths, compiles missing MEX files, runs the self test
 ```
 
@@ -69,10 +69,12 @@ Tested on Ubuntu 24.04, GCC 13, GNU Octave 8.4 (control 4.0.1):
   `timer`, which Octave does not have. The Wood Berry example needs LTI dead time.
 - The scripts in `Examples`, except the cells that need Simulink, a serial port or LTI dead time.
 
-NOT tested, because no MATLAB licence was available. Please check in MATLAB on Linux:
+MATLAB R2023a on Linux: tried by hand by the maintainer on 31 December 2026, and it works. There is no
+record for each item, so these checks are useful on another computer or release:
 
 1. `jMPC_Install` and `jMPC_Install_Test`
 2. `jMPC_Mex_Install('simulink')`, then `sim(MPC1,simopts,'Simulink')` and the models in `Simulink/`
 3. The GUI: `jMPC_GUI_Test`, then `jMPCtool` by hand
 4. The LaTeX labels of `plot`, `compare`, the GUI and the scrolling plots
-5. PIL over a serial port (`/dev/ttyUSB0` or `/dev/ttyACM0` instead of `COMx`)
+
+Not confirmed: PIL over a serial port (`/dev/ttyUSB0` or `/dev/ttyACM0` instead of `COMx`).

@@ -1,3 +1,32 @@
+# jMPC on Linux
+
+This is a port of the [jMPC Toolbox](https://github.com/jonathancurrie/jMPC) 3.22 by Jonathan Currie to
+Linux, for MATLAB and GNU Octave. The port is independent: it is not maintained or endorsed by the author
+of jMPC. The algorithms are unchanged.
+
+New in this version:
+
+- MEX files, code generation and installer for Linux
+- A graphical interface that runs in MATLAB R2023a
+- LaTeX text in all plots
+- Documentation built with Sphinx (HTML and PDF)
+
+```matlab
+cd jMPC-linux
+jMPC_Install       % adds the paths, compiles missing MEX files, runs the self test
+jMPC_GUI_Test      % runs the examples in the graphical interface
+```
+
+[LINUX.md](LINUX.md) describes the installation, the changes and the test status. A Python version is
+available as [pyjmpc](https://github.com/iput-kcCoding/pyjmpc).
+
+The port was developed with the assistance of an AI model (Claude, Anthropic). It is under the 3-clause BSD
+license like jMPC, see [LICENSE](LICENSE).
+
+The original README follows.
+
+---
+
 ### NOTICE: jMPC Toolbox is no longer under development and thus no further updates are expected.
 
 # jMPC Toolbox
