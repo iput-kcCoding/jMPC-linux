@@ -83,7 +83,7 @@ classdef ScrollPlot
                 fig = get(0,'CurrentFigure');
                 if(isempty(fig) || ~strcmp(get(fig,'Name'),'Scrolling Window')) %rough method!
                     %Create Figure
-                    figure('Name','Scrolling Window','NumberTitle','off','Visible','on','Position',[380 320 800 420]);
+                    figure('WindowStyle','normal','Name','Scrolling Window','NumberTitle','off','Visible','on','Position',[380 320 800 420]);
                 else
                     clf;
                 end
