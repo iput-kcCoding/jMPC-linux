@@ -1,5 +1,11 @@
 # jMPC Toolbox
 
+```{note}
+This is the documentation of [jMPC-linux](https://github.com/iput-kcCoding/jMPC-linux), an independent
+port of the [jMPC Toolbox](https://github.com/jonathancurrie/jMPC) by Jonathan Currie. The text is based on
+the original documentation. The port is not maintained or endorsed by the author of jMPC.
+```
+
 If you are interested in (fast) Model Predictive Control, use MATLAB and like free stuff, jMPC could be for you. See the [What Is jMPC](./what-is-jmpc.md) section for details on building, tuning and deploying fast model predictive controllers using MATLAB!
 
 To get right into it, jump to the [downloads](./download.md) page!

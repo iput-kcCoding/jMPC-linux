@@ -17,6 +17,7 @@ jMPC_Install       % adds the paths, compiles missing MEX files, runs the self t
 jMPC_GUI_Test      % runs the examples in the graphical interface
 ```
 
+The [documentation](https://iput-kccoding.github.io/jMPC-linux/) explains the toolbox and its examples.
 [LINUX.md](LINUX.md) describes the installation, the changes and the test status. A Python version is
 available as [pyjmpc](https://github.com/iput-kcCoding/pyjmpc).
 
