@@ -199,7 +199,9 @@ classdef jMPC
                         if(exist('jMPC_simulink','file') ~= 4); error('Please Confirm jMPC_simulink.mdl is on the Matlab Path'); end 
                         mod = 'jMPC_simulink';
                     end                                                         
+                    closer = jMPCloadModel(mod);
                     sim(mod,[0 simopts.simulink.Tfinal],simulinkopts);
+                    clear closer %closes the model
                     %Save plot vectors
                     n_in = J.sizes.n_in; nm_in = J.sizes.nm_in; n_out = J.sizes.n_out; nm_out = J.sizes.nm_out; states = J.sizes.states;
                     values = squeeze(SIMJMPCRES.signals.values);    idx1 = 1; idx2 = n_in;
