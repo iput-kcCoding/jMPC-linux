@@ -1,55 +1,108 @@
-function varargout = jMPC_GUI(varargin)
+function varargout = jMPC_GUI()
 %Creates the Main GUI for Simulating a jMPC Controller & Plant
+%
+%   jMPC_GUI() opens the window, or shows the window that is already open.
+%
+%   fig = jMPC_GUI() returns the figure handle.
 
 % Jonathan Currie (C)
 % Control Engineering 2011 
 
-% Please note this GUI uses tabpanel 2.8.1 by Elmar Tarajan - covered by a
-% BSD License.
+% jMPC_GUI_layout creates the window and its controls, this file holds the
+% callbacks. Neither a GUIDE figure file nor a P-code file is needed.
 
-gui_Singleton = 1;
-gui_State = struct('gui_Name',       mfilename, ...
-                   'gui_Singleton',  gui_Singleton, ...
-                   'gui_OpeningFcn', @jMPC_GUI_OpeningFcn, ...
-                   'gui_OutputFcn',  @jMPC_GUI_OutputFcn, ...
-                   'gui_LayoutFcn',  [] , ...
-                   'gui_Callback',   []);
-if nargin && ischar(varargin{1})
-    gui_State.gui_Callback = str2func(varargin{1});
-end
-
-if nargout
-    [varargout{1:nargout}] = gui_mainfcn(gui_State, varargin{:});
+%Only one window can be open
+fig = findall(0,'Type','figure','Tag','jMPC_GUI');
+if(isempty(fig))
+    handles = jMPC_GUI_layout();
+    fig = handles.figure1;
+    guidata(fig,handles);
+    set_callbacks(handles);
+    open_gui(handles);
+    set(fig,'CloseRequestFcn',@(hObject,eventdata) close_gui(hObject),'Visible','on');
+    %Protect the window from plot commands of the user
+    set(fig,'HandleVisibility','callback');
 else
-    gui_mainfcn(gui_State, varargin{:});
+    figure(fig(1));
 end
-% End initialization code 
+if(nargout), varargout{1} = fig(1); end
+%end jMPC_GUI
+
+
+%%--------------- CONNECT CALLBACKS ---------------%%
+%Connect the controls to the functions below. Controls that are only read
+%when the simulation starts have no callback
+function set_callbacks(handles)
+cb.start_button = @start_button_Callback;
+cb.pause_button = @pause_button_Callback;
+cb.auto_button = @auto_button_Callback;
+cb.refresh_button = @refresh_button_Callback;
+cb.default_button = @default_button_Callback;
+cb.plant_list = @plant_list_Callback;
+cb.model_list = @model_list_Callback;
+cb.setpoint_slide = @setpoint_slide_Callback;
+cb.setpoint_popup = @setpoint_popup_Callback;
+cb.load_slide = @load_slide_Callback;
+cb.load_popup = @load_popup_Callback;
+cb.load_check = @load_check_Callback;
+cb.noise_slide = @noise_slide_Callback;
+cb.noise_popup = @noise_popup_Callback;
+cb.noise_check = @noise_check_Callback;
+cb.state_est_slide = @state_est_slide_Callback;
+cb.state_est_check = @state_est_check_Callback;
+cb.sample_edit = @sample_edit_Callback;
+cb.save_file_menu = @save_file_menu_Callback;
+cb.save_workspace_menu = @save_workspace_menu_Callback;
+cb.save_controller_menu = @save_controller_menu_Callback;
+cb.load_file_menu = @load_file_menu_Callback;
+cb.load_workspace_menu = @load_workspace_menu_Callback;
+cb.load_example_menu = @load_example_menu_Callback;
+cb.exit_menu = @exit_menu_Callback;
+cb.auto_scale_menu = @auto_scale_menu_Callback;
+cb.auto_ts_menu = @auto_ts_menu_Callback;
+cb.data_log_menu = @data_log_menu_Callback;
+cb.demo_mode = @demo_mode_Callback;
+cb.doc_menu = @doc_menu_Callback;
+cb.about_menu = @about_menu_Callback;
+tags = fieldnames(cb);
+for i = 1:length(tags)
+    fcn = cb.(tags{i});
+    set(handles.(tags{i}),'Callback',@(hObject,eventdata) fcn(hObject,eventdata,guidata(hObject)));
+end
+for i = 1:3
+    set(handles.(sprintf('tab_button%d',i)),'Callback',...
+        @(hObject,eventdata) select_tab(guidata(hObject),i));
+end
+%end set_callbacks
+
+
+%%--------------- SELECT TAB ---------------%%
+%Show one of the tabs Setup (1), Advanced (2) and Simulation (3)
+function select_tab(handles,index)
+for i = 1:3
+    button = handles.(sprintf('tab_button%d',i));
+    page = handles.(sprintf('tab_panel%d',i));
+    if(i == index)
+        set(button,'Value',1,'FontWeight','bold');
+        set(page,'Visible','on');
+    else
+        set(button,'Value',0,'FontWeight','normal');
+        set(page,'Visible','off');
+    end
+end
+%end select_tab
 
 
 %%--------------- OPENING FUNCTION ---------------%%
 %Setup axes and defaults
-function jMPC_GUI_OpeningFcn(hObject, eventdata, handles, varargin)
-global colour guiver;
-
-% Choose default command line output for jMPC_GUI
-handles.output = hObject;
-
-% Update handles structure
-guidata(hObject, handles);
+function open_gui(handles)
 
 %Turn off Singular Warnings
 warning off MATLAB:nearlySingularMatrix
 
-%Check Screen Size
-scrn = get(0,'ScreenSize');
-if((scrn(3) < 1200) || (scrn(4) < 750))
-    error('MSGID:jMPC_ScreenSize','jMPC GUI Cannot Be Displayed In Resolutions Less than 1200x750')
-end
-
 %My Setup
 clc
-guiver = jMPCver();
-set(gcf,'Name','jMPC Simulation Tool');
+select_tab(handles,1);
 %Setup Axes
 axes(handles.outPres); cla; jmpclabel(@title,'Past \& Present Outputs'); jmpclabel(@xlabel,'Time'); jmpclabel(@ylabel,'Amplitude')   %#ok<MAXES>
 axes(handles.inPres); cla; jmpclabel(@title,'Past \& Present Inputs'); jmpclabel(@xlabel,'Time'); jmpclabel(@ylabel,'Amplitude') %#ok<MAXES>
@@ -79,15 +132,15 @@ set(handles.state_est_text,'String',num2str(0.5));
 set(handles.frame_popup,'Value',4);
 set(handles.soft_check,'Value',0);
 set(handles.out_led,'XLim',[-1 1],'YLim',[-1 1]...
-     ,'Drawmode','fast','Visible','on','Xtick',[],'Ytick',[]...
+     ,'SortMethod','childorder','Visible','on','Xtick',[],'Ytick',[]...
      ,'Box','on','color',[0.878,0.875,0.89]);
  set(handles.in_led,'XLim',[-1 1],'YLim',[-1 1]...
-     ,'Drawmode','fast','Visible','on','Xtick',[],'Ytick',[]...
+     ,'SortMethod','childorder','Visible','on','Xtick',[],'Ytick',[]...
      ,'Box','on','color',[0.878,0.875,0.89]);
 %axes(handles.in_led); cla; %#ok<MAXES>
 status = 'Stopped';
 update_console(handles,status);
-set(handles.version_text,'String',sprintf('Version %2.2f  ',guiver));
+set(handles.version_text,'String',sprintf('Version %2.2f  ',jMPCver()));
 %Set Available QP Solvers
 avSolvers = {'jMPC Mehrotra','jMPC Wright'};
 if(exist('quadprog','file')==2), avSolvers = [avSolvers 'quadprog']; end
@@ -102,40 +155,46 @@ Ts = 0.1; %default sample time
 set(handles.sample_edit,'UserData',Ts);
 set(handles.start_button,'UserData',status);
 %Refresh Variables
-refresh_button_Callback(hObject, eventdata, handles);
-%Create Colour Array
-colour = {'b',[0.2 0.6 0.2],[0.8 0.2 0.2],[0.4 0.2 0.3]};
-%end jMPC_GUI_OpeningFcn
+refresh_button_Callback([], [], handles);
+%end open_gui
 
-%%--------------- OUTPUT FUNCTION ---------------%%
-%Not used
-function varargout = jMPC_GUI_OutputFcn(hObject, eventdata, handles)  %#ok<INUSL>
-varargout{1} = handles.output;
-%end jMPC_GUI_OutputFcn
+%%--------------- CLOSE ---------------%%
+%Stop a running simulation before the window disappears
+function close_gui(fig)
+handles = guidata(fig);
+if(~isempty(handles)), delete_timer(handles); end
+delete(fig);
+%end close_gui
+
+%Colour of the line, setpoint or input with this number
+function colour = line_colour(index)
+colours = {'b',[0.2 0.6 0.2],[0.8 0.2 0.2],[0.4 0.2 0.3]};
+colour = colours{index};
+%end line_colour
 
 %%--------------- START BUTTON ---------------%%
 %Start MPC simulation with given settings
-function start_button_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function start_button_Callback(hObject, eventdata, handles) %#ok<INUSL>
 status = get(handles.start_button,'UserData');
 if(strcmp(status,'Stopped'))    
     ok = start_sim(handles);
     if(ok)
-        tabselectionfcn(gcf,'Tabs',3);
+        select_tab(handles,3);
     end    
 else
     stop_sim(handles);
-    tabselectionfcn(gcf,'Tabs',1);
+    select_tab(handles,1);
     %If Data logging Selected
-    if(strcmp(get(handles.data_log_menu,'Checked'),'on'))
+    plotvec = get(handles.data_log_menu,'UserData');
+    if(strcmp(get(handles.data_log_menu,'Checked'),'on') && size(plotvec.setp,1) > 1)
         %Collect User Data
-        plotvec = get(handles.data_log_menu,'UserData');
         Plant = get(handles.plant_list,'UserData');
         MPC1 = get(handles.top_panel,'UserData');
-        Ts = get(handles.sample_edit,'UserData');
-        T = length(plotvec.u)-1;
+        T = size(plotvec.setp,1)-1; %the log includes sample 0
         %Build jSIMopt object
-        simresult = jSIM(MPC1,Plant,T,Ts,plotvec.setp);
+        simresult = jSIM(MPC1,Plant,T,plotvec.setp);
         simresult.plotvec = plotvec;
+        simresult.setp = plotvec.setp;
         simresult.opts.result = 1;
         %Export variables to workspace
         assignin('base','plotvec',plotvec);
@@ -148,7 +207,7 @@ end
 
 %%--------------- PAUSE BUTTON ---------------%%
 %Pause simulation
-function pause_button_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function pause_button_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect User Data
 status = get(handles.start_button,'UserData');
 %Clear Messages
@@ -172,7 +231,7 @@ set(handles.start_button,'UserData',status);
 
 %%--------------- AUTO LOAD BUTTON ---------------%%
 %Automatically load variables from the base workspace
-function auto_button_Callback(hObject, eventdata, handles)  %#ok<DEFNU>
+function auto_button_Callback(hObject, eventdata, handles) 
 %Clear Messages
 update_console(handles,[]);
 %Refresh Variables
@@ -210,7 +269,7 @@ update_console(handles,'Auto Load Complete');
 
 %%--------------- DEFAULTS BUTTON ---------------%%
 %Setup default options
-function default_button_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function default_button_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect User Data
 Model = get(handles.model_list,'UserData');
 Plant = get(handles.plant_list,'UserData');
@@ -232,7 +291,7 @@ set(handles.prediction_edit,'String','10');
 set(handles.control_edit,'String','5');
 set(handles.state_est_check,'Value',1);
 set(handles.state_est_slide,'Value',0.5);
-set(handles.qp_popup,'Value',3);
+set(handles.qp_popup,'Value',1);
 set(handles.soft_check,'Value',0);
 set(handles.load_check,'Value',0);
 set(handles.load_slide,'Enable','off');
@@ -294,7 +353,7 @@ load_model(handles);
 %end model_list_Callback
 
 % --- Executes on slider movement.
-function setpoint_slide_Callback(hObject, eventdata, handles) %#ok<DEFNU,INUSL>
+function setpoint_slide_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect setpoint vector
 setpoints = get(handles.setpoint_popup,'UserData');
 ind = get(handles.setpoint_popup,'Value');
@@ -303,18 +362,17 @@ set(handles.setpoint_popup,'UserData',setpoints);
 %end setpoint_slide_Callback
 
 % --- Executes on selection change in setpoint_popup.
-function setpoint_popup_Callback(hObject, eventdata, handles) %#ok<DEFNU,INUSL>
+function setpoint_popup_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Update slider position based on setpoint selected
-global colour;
 %Collect setpoint vector
 setpoints = get(handles.setpoint_popup,'UserData');
 ind = get(hObject,'Value');
 set(handles.setpoint_slide,'Value',setpoints(ind));
-set(handles.setpoint_popup,'ForegroundColor',colour{ind});
+set(handles.setpoint_popup,'ForegroundColor',line_colour(ind));
 %end setpoint_popup_Callback
 
 % --- Executes on slider movement.
-function load_slide_Callback(hObject, eventdata, handles) %#ok<DEFNU,INUSL>
+function load_slide_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect disturbance vector
 disturbances = get(handles.load_popup,'UserData');
 ind = get(handles.load_popup,'Value');
@@ -324,20 +382,19 @@ set(handles.load_popup,'UserData',disturbances);
 %end load_slide_Callback
 
 % --- Executes on selection change in load_slide.
-function load_popup_Callback(hObject, eventdata, handles) %#ok<DEFNU,INUSL>
+function load_popup_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect disturbance vector
-global colour;
 disturbances = get(handles.load_popup,'UserData');
 %Update Slider Position
 set(handles.load_slide,'Value',disturbances(get(hObject,'Value')));
 %Update Load Value String
 ind = get(handles.load_popup,'Value');
 set(handles.load_text,'String',num2str(disturbances(ind)));
-set(handles.load_popup,'ForegroundColor',colour{ind});
+set(handles.load_popup,'ForegroundColor',line_colour(ind));
 %end load_popup_Callback
 
 % --- Executes on button press in load_check.
-function load_check_Callback(hObject, eventdata, handles) %#ok<DEFNU,INUSL>
+function load_check_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect disturbance vector
 disturbances = get(handles.load_popup,'UserData');
 if(isempty(disturbances))
@@ -362,7 +419,7 @@ end
 %end load_check_Callback
 
 % --- Executes on slider movement.
-function noise_slide_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function noise_slide_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect noise vector
 noises = get(handles.noise_popup,'UserData');
 ind = get(handles.noise_popup,'Value');
@@ -372,20 +429,19 @@ set(handles.noise_popup,'UserData',noises);
 %end noise_slide_Callback
 
 % --- Executes on selection change in noise_popup.
-function noise_popup_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function noise_popup_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect noise vector
-global colour;
 noises = get(handles.noise_popup,'UserData');
 %Update Slider Position
 set(handles.noise_slide,'Value',log10(noises(get(hObject,'Value'))));
 %Update Load Value String
 ind = get(handles.noise_popup,'Value');
 set(handles.noise_text,'String',num2str(noises(ind)));
-set(handles.noise_popup,'ForegroundColor',colour{ind});
+set(handles.noise_popup,'ForegroundColor',line_colour(ind));
 %end noise_popup_Callback
 
 % --- Executes on button press in noise_check.
-function noise_check_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function noise_check_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Collect User Data
 noises = get(handles.noise_popup,'UserData');
 if(isempty(noises))
@@ -418,7 +474,7 @@ set(handles.state_est_text,'UserData',K);
 %end state_est_slide_Callback
 
 % --- Executes on button press in state_est_check.
-function state_est_check_Callback(hObject, eventdata, handles) %#ok<DEFNU,INUSL>
+function state_est_check_Callback(hObject, eventdata, handles) %#ok<INUSL>
 if(get(handles.state_est_check,'Value'))
     %Enable Gain Box
     set(handles.state_est_slide,'Enable','on');
@@ -455,7 +511,7 @@ update_console(handles,[]);
 MPC1 = create_MPC(handles);
 if(~isa(MPC1,'jMPC'))
     update_console(handles,sprintf('--MPC Setup Error - Please Check Messages Above---'));
-    tabselectionfcn(gcf,'Tabs',1);
+    select_tab(handles,1);
     return
 end
 %Save jMPC Object
@@ -484,8 +540,11 @@ if(get(handles.speed_check,'Value'))
 else
     Timer_Period = 3/Sout.Frame_Size;
 end
-sim_timer = timer('Period',Timer_Period,'BusyMode','queue','ExecutionMode','fixedDelay','Timerfcn',{@sim_timer_fcn,MPC1,Plant,Sout,Sin,handles},...
-                   'Errorfcn',{@sim_timer_err,handles});
+Timer_Period = round(Timer_Period*1000)/1000; %timers have a resolution of 1 ms
+%The simulation state, sim_timer_fcn advances it by one sample
+setappdata(handles.figure1,'jMPC_sim',init_sim(MPC1,Plant,Sout,Sin));
+sim_timer = timer('Period',Timer_Period,'BusyMode','queue','ExecutionMode','fixedDelay','TimerFcn',{@sim_timer_fcn,handles},...
+                   'ErrorFcn',{@sim_timer_err,handles});
                
 %Reset Plot Vector               
 plotvec.u = [];
@@ -497,9 +556,6 @@ plotvec.yp = [];
 plotvec.setp = [];        
 set(handles.data_log_menu,'UserData',plotvec);   
 
-%Start Timer               
-start(sim_timer);
-
 %Update GUI
 status = 'Running';
 set(handles.start_button,'UserData',status);
@@ -509,18 +565,16 @@ set(handles.pause_button,'Enable','on');
 %Disable Setup Entry
 GUI_update(handles,'off');
 
-%Save Timer
+%Save & Start Timer
 set(handles.pause_button,'UserData',sim_timer);
+start(sim_timer);
 ok = 1;
 %end start_sim
 
 %%--------------- STOP SIMULATION ---------------%%
 %Stops the simulation and cleans up the variables
 function stop_sim(handles)
-%Collect, Stop & Delete Timer
-sim_timer = get(handles.pause_button,'UserData');
-stop(sim_timer);
-delete(sim_timer);
+delete_timer(handles);
 status = 'Stopped';    
 set(handles.start_button,'UserData',status);    %Save User Data
 set(handles.start_button,'String','Start');
@@ -530,14 +584,14 @@ set(handles.load_check,'Value',0);
 set(handles.load_slide,'Enable','off');
 set(handles.load_slide,'Value',0);
 set(handles.load_text,'Enable','off');
-set(handles.load_text,'String',[]);
+set(handles.load_text,'String','');
 set(handles.load_text_top,'Enable','off');
 set(handles.load_popup,'Enable','off');
 set(handles.noise_check,'Value',0);
 set(handles.noise_slide,'Enable','off');
 set(handles.noise_slide,'Value',-5);
 set(handles.noise_text,'Enable','off');
-set(handles.noise_text,'String',[]);
+set(handles.noise_text,'String','');
 set(handles.noise_text_top,'Enable','off');
 set(handles.noise_popup,'Enable','off');
 set(handles.in_led,'color',[0.878,0.875,0.89]);
@@ -547,43 +601,60 @@ update_console(handles,status);
 GUI_update(handles,'on');
 %end stop_sim
 
+%%--------------- DELETE TIMER ---------------%%
+%Stop and delete the timer, and forget the simulation state
+function delete_timer(handles)
+sim_timer = get(handles.pause_button,'UserData');
+set(handles.pause_button,'UserData',[]);
+if(~isempty(sim_timer))
+    stop(sim_timer);
+    delete(sim_timer);
+end
+if(isappdata(handles.figure1,'jMPC_sim')), rmappdata(handles.figure1,'jMPC_sim'); end
+%end delete_timer
+
 %%--------------- SIM TIMER ERROR ---------------%%
 %Executes on Timer Error
 function sim_timer_err(obj,event,handles) %#ok<INUSL>
+if(~ishandle(handles.figure1)), return; end
 update_console(handles,event.Data.message);
 stop_sim(handles); %force GUI stop
 %end sim_timer_err
 
+%%--------------- INITIAL SIMULATION STATE ---------------%%
+function S = init_sim(MPC1,Plant,Sout,Sin)
+S.run = now;    %tells an interrupted sample that a new simulation has started
+S.MPC1 = MPC1;
+S.sPlant = Plant;
+S.u = MPC1.initial.u;
+S.del_xm = MPC1.Model.x0;
+S.xm = zeros(MPC1.sizes.states,1);
+S.xp = Plant.x0;
+%Initial Plant Output
+if(isa(Plant.C,'function_handle'))
+    S.yp = Plant.C([],Plant.x0,S.u,Plant.param);
+else
+    S.yp = Plant.C*Plant.x0;
+end
+S.Sout = Sout;
+S.Sin = Sin;
+S.setpflag = 0;
+%end init_sim
+
 %%--------------- SIM TIMER FUNCTION ---------------%%
 %Executes on Timer Interrupt to step the simulation one step
-function sim_timer_fcn(obj,event,MPC1,Plant,axes_Sout,axes_Sin,handles) %#ok<INUSL>
-status = get(handles.start_button,'UserData');
-persistent sModel sPlant u u_all del_xm xm xp yp u_op y_op Sin Sout Ts setpflag;
-if(strcmp(status,'Stopped')) %status is updated after the timer is initially started
-    %Allocate initial values
-    sModel = MPC1.Model;
-    sPlant = Plant;
-    u = MPC1.initial.u;
-    u_all = zeros(MPC1.Nb,MPC1.sizes.n_in);
-    u_all(1,:) = MPC1.initial.u';
-    del_xm = sModel.x0;
-    xp = sPlant.x0;
-    xm = zeros(MPC1.sizes.states,1);
-    %Initial Plant Output & States
-    if(isa(sPlant.C,'function_handle'))
-        yp = Plant.C([],Plant.x0,u,Plant.param);
-    else
-        yp = Plant.C*Plant.x0;
-    end
-    u_op = MPC1.lin.u_op;
-    y_op = MPC1.lin.y_op;
-    Sin = axes_Sin;
-    Sout = axes_Sout;
+function sim_timer_fcn(obj,event,handles) %#ok<INUSL>
+fig = handles.figure1;
+if(~ishandle(fig) || ~isappdata(fig,'jMPC_sim')), return; end
+if(strcmp(get(handles.start_button,'UserData'),'Running'))
+    %Collect Simulation State
+    S = getappdata(fig,'jMPC_sim');
+    MPC1 = S.MPC1; sPlant = S.sPlant; sModel = MPC1.Model;
+    u = S.u; del_xm = S.del_xm; xm = S.xm; xp = S.xp; yp = S.yp;
+    Sout = S.Sout; Sin = S.Sin; setpflag = S.setpflag;
+    u_op = MPC1.lin.u_op; y_op = MPC1.lin.y_op;
     Ts = get(handles.sample_edit,'UserData');
-    setpflag = 0;
-end
-
-if(strcmp(status,'Running'))
+    u_all = zeros(MPC1.Nb,MPC1.sizes.n_in);
     %Reset LED Flags
     f_in = 0;
     f_out = 0;
@@ -683,23 +754,34 @@ if(strcmp(status,'Running'))
         Sout = plot(Sout,autosize,yp',ypred',(setpoints+y_op(1:MPC1.sizes.nq_out))');
         %Draw Inputs
         Sin = stairs(Sin,autosize,(u+u_op)',u_all);
-    catch %#ok<CTCH>
-        update_console(handles,sprintf('Plot Error: %s',lasterr)); %#ok<LERR>
-        stop_sim(handles); %force GUI stop
+    catch ME
+        if(ishandle(fig))
+            stop_sim(handles); %force GUI stop
+            update_console(handles,sprintf('Plot Error: %s',ME.message));
+        end
+        return
     end
+    %The plots run waiting callbacks: the user may have closed the window or
+    %pressed Stop, and even started a new simulation
+    if(~ishandle(fig) || ~isappdata(fig,'jMPC_sim')), return; end
+    current = getappdata(fig,'jMPC_sim');
+    if(current.run ~= S.run), return; end
     %Log Data if Required
     if(strcmp(get(handles.data_log_menu,'Checked'),'on'))
         plotvec = get(handles.data_log_menu,'UserData');
         plotvec.u = [plotvec.u; up'];
         plotvec.del_u = [plotvec.del_u; optdel_u'];
-        plotvec.xm = [plotvec.xm; xm'];
+        plotvec.xm = [plotvec.xm; (xm+MPC1.lin.x_op)'];
         plotvec.xp = [plotvec.xp; xp'];
-        plotvec.ym = [plotvec.ym; del_xm(end-MPC1.sizes.n_out+1:end)'];
+        plotvec.ym = [plotvec.ym; (del_xm(end-MPC1.sizes.n_out+1:end)+y_op)'];
         plotvec.yp = [plotvec.yp; yp'];
-        plotvec.setp = [plotvec.setp; setpoints'];
+        plotvec.setp = [plotvec.setp; (setpoints+y_op(1:MPC1.sizes.nq_out))'];
         set(handles.data_log_menu,'UserData',plotvec);
     end
-    setpflag = setpflag + 1;
+    %Save Simulation State
+    S.u = u; S.del_xm = del_xm; S.xm = xm; S.xp = xp; S.yp = yp;
+    S.Sout = Sout; S.Sin = Sin; S.setpflag = setpflag + 1;
+    setappdata(fig,'jMPC_sim',S);
 end
 %end sim_timer_fcn
 
@@ -716,8 +798,8 @@ setpoints(ind) = 1 + 2*randn();
 %Read the base workspace for jSS, jNL and lti objects, populate the lists
 function read_workspace(handles)
 %Initialise
-mvars = [];
-pvars = [];
+mvars = {};
+pvars = {};
 model_val = 1; 
 plant_val = 1;
 j = 1;
@@ -759,7 +841,7 @@ function load_model(handles)
 vars = get(handles.model_list,'String');
 if(isempty(vars)); 
     update_console(handles,'No Model Available');
-    set(handles.model_text,'String',[]);
+    set(handles.model_text,'String','');
     set(handles.model_list,'UserData',[]);
     return; 
 end;
@@ -775,9 +857,9 @@ try
     Model = evalin('base',vars{ind});
 catch %#ok<CTCH>
     update_console(handles,'No Model Available');
-    set(handles.model_text,'String',[]);
+    set(handles.model_text,'String','');
     set(handles.model_list,'UserData',[]);
-    set(handles.model_list,'String',[]);
+    set(handles.model_list,'String','');
     return; 
 end
 %Check for Auto Ts Completition (uses model)
@@ -859,7 +941,7 @@ function load_plant(handles)
 vars = get(handles.plant_list,'String');
 if(isempty(vars)); 
     update_console(handles,'No Plant Available'); 
-    set(handles.plant_text,'String',[]);
+    set(handles.plant_text,'String','');
     set(handles.plant_list,'UserData',[]);
     return; 
 end;
@@ -876,9 +958,9 @@ try
     Plant = evalin('base',vars{ind});
 catch %#ok<CTCH>
     update_console(handles,'No Plant Available');
-    set(handles.plant_text,'String',[]);
+    set(handles.plant_text,'String','');
     set(handles.plant_list,'UserData',[]);
-    set(handles.plant_list,'String',[]);
+    set(handles.plant_list,'String','');
     return; 
 end 
 %Check for lti models
@@ -1196,7 +1278,7 @@ end
 set(handles.weights_table,'Data',[uwt ywt]);
 set(handles.constraints_table,'Data',[ucon ycon]);
 set(handles.setpoints_table,'Data',setpoints);
-set(handles.setpoint_slide,'Value',setpoints(i));
+set(handles.setpoint_slide,'Value',setpoints(1));
 set(handles.setpoint_popup,'Value',1);
 set(handles.sample_edit,'String',num2str(Ts));
 %Save User Data
@@ -1206,9 +1288,9 @@ set(handles.sample_edit,'UserData',Ts);
 set(handles.setpoint_popup,'Value',1);
 set(handles.setpoint_popup,'ForegroundColor','b');
 set(handles.load_popup,'Value',1);
-set(handles.setpoint_popup,'ForegroundColor','b');
+set(handles.load_popup,'ForegroundColor','b');
 set(handles.noise_popup,'Value',1);
-set(handles.setpoint_popup,'ForegroundColor','b');
+set(handles.noise_popup,'ForegroundColor','b');
 %Assign optional variables
 if(~isempty(varargin))
     assignin('base','Model',varargin{1});
@@ -1225,7 +1307,7 @@ if(~isempty(varargin))
                     set(handles.frame_popup,'Value',opts.window);
                 end
                 if(isfield(opts,'qp'))
-                    set(handles.qp_popup,'Value',opts.qp);
+                    set(handles.qp_popup,'Value',min(opts.qp,length(get(handles.qp_popup,'String'))));
                 end
                 if(isfield(opts,'soft'))
                     set(handles.soft_check,'Value',opts.soft);
@@ -1249,9 +1331,9 @@ end
 %Display messages in the console
 function update_console(handles,str)
 if(isempty(str)) %Clear Display
-    ud = [];
+    ud = {};
 else
-    str = strcat('- ',str);
+    str = ['- ' str];
     ud = get(handles.console_text,'UserData');
     len = length(ud);
 
@@ -1283,12 +1365,22 @@ Plant = get(handles.plant_list,'UserData');
 Ts = get(handles.sample_edit,'UserData');
 State_Est.En = get(handles.state_est_check,'Value');
 State_Est.K = get(handles.state_est_text,'UserData');
-setpoints = get(handles.setpoint_popup,'UserData')';
+setpoints = (get(handles.setpoint_popup,'UserData') + MPC1.lin.y_op(1:MPC1.sizes.nq_out))';
+%Weights & constraints as entered, the controller stores them without the operating point
+wts = get(handles.weights_table,'Data');
+cons = get(handles.constraints_table,'Data');
+if(iscell(wts)), wts = str2double(wts); end
+if(iscell(cons)), cons = str2double(cons); end
+n_in = MPC1.sizes.n_in; n_out = MPC1.sizes.n_out;
+Weights.uwt = wts(1:n_in,1);
+Weights.ywt = wts(1:n_out,2);
+Constraints.u = cons(1:n_in,1:3);
+Constraints.y = cons(1:n_out,4:5);
 Options.qp = get(handles.qp_popup,'Value');
 Options.soft = get(handles.soft_check,'Value');
 Options.window = get(handles.frame_popup,'Value');
 Options.notes = get(handles.desc_edit,'String');
-GUI_obj = jGUI(Plant,Model,MPC1.weights,MPC1.constraints,MPC1.Np,MPC1.Nc,Ts,State_Est,setpoints,Options);
+GUI_obj = jGUI(Plant,Model,Weights,Constraints,MPC1.Np,MPC1.Nc,Ts,State_Est,setpoints,Options);
 %end read_user_data
 
 %%--------------- CREATE GRAPHICS ---------------%%
@@ -1319,17 +1411,17 @@ end
 %Default Y axes limits
 y_lim = [-1 1];
 %Setup Axes Handles
-axes(handles.outPres); cla; %#ok<MAXES>
+cla(handles.outPres);
 set(handles.outPres,'XLim',[0 Ts*Frame_Size],'YLim',y_lim...
-    ,'Drawmode','fast','Visible','on','NextPlot','add','Xtick',[]);
-axes(handles.outPred); cla; %#ok<MAXES>
-set(handles.outPred,'XLim',[0 Ts*Np],'YLim',y_lim,'Drawmode','fast',...
+    ,'SortMethod','childorder','Visible','on','NextPlot','add','Xtick',[]);
+cla(handles.outPred);
+set(handles.outPred,'XLim',[0 Ts*Np],'YLim',y_lim,'SortMethod','childorder',...
     'Visible','on','NextPlot','add','Xtick',[],'Ytick',[]);
-axes(handles.inPres); cla; %#ok<MAXES>
+cla(handles.inPres);
 set(handles.inPres,'XLim',[0 Ts*Frame_Size],'YLim',y_lim...
-    ,'Drawmode','fast','Visible','on','NextPlot','add','Xtick',[]);
-axes(handles.inPred); cla; %#ok<MAXES>
-set(handles.inPred,'XLim',[0 Ts*Nc],'YLim',y_lim,'Drawmode','fast',...
+    ,'SortMethod','childorder','Visible','on','NextPlot','add','Xtick',[]);
+cla(handles.inPred);
+set(handles.inPred,'XLim',[0 Ts*Nc],'YLim',y_lim,'SortMethod','childorder',...
     'Visible','on','NextPlot','add','Xtick',[],'Ytick',[]);
 %Create Scroll Plot Objects
 Sout = ScrollPlot(3,Ts,Frame_Size,Np,0,y_lim,{MPC1.sizes.n_out,MPC1.sizes.nq_out},[handles.outPres,handles.outPred],(con.y+MPC1.lin.y_op*[1 1]));
@@ -1346,7 +1438,7 @@ x = round(x * factors) / factors;
 %end roundn
 
 %%--------------- MENU FUNCTIONS ---------------%%
-function save_file_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function save_file_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 [filename,pathname] = uiputfile('*.mat','Save jMPC GUI Object As');
 %Create GUI object to save
 MPC_data = read_user_data(handles);
@@ -1359,31 +1451,31 @@ if(~isequal(filename,0))
 end
 %end save_file_menu_Callback
 
-function save_workspace_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function save_workspace_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Create GUI object to save
 GUI_obj = read_user_data(handles);
 if(~isa(GUI_obj,'jGUI'))
     return
 end
 %Call Save GUI
-curpos = get(gcf,'Position');
+curpos = get(handles.figure1,'Position');
 ok = save_window([curpos(1)+450 curpos(2)+400],GUI_obj);
 if(ok); update_console(handles,'Saved to Workspace'); end;
 %end save_workspace_menu_Callback
 
-function save_controller_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function save_controller_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Create GUI object to save
 [GUI_obj,MPC1] = read_user_data(handles);
 if(~isa(GUI_obj,'jGUI')) %check operation was successful
     return
 end
 %Call Save GUI
-curpos = get(gcf,'Position');
+curpos = get(handles.figure1,'Position');
 ok = save_window([curpos(1)+450 curpos(2)+400],MPC1);
 if(ok); update_console(handles,'Saved to Workspace'); end;
 %end save_controller_menu_Callback
 
-function load_file_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function load_file_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 [filename,pathname] = uigetfile('*.mat','Load jMPC GUI Object');
 if(~isequal(filename,0))
     load([pathname,filename]);
@@ -1394,9 +1486,9 @@ if(~isequal(filename,0))
 end
 %end load_file_menu_Callback
 
-function load_workspace_menu_Callback(hObject, eventdata, handles) %#ok<DEFNU,INUSL>
+function load_workspace_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Open GUI
-curpos = get(gcf,'Position');
+curpos = get(handles.figure1,'Position');
 MPC_data = load_window([curpos(1)+400 curpos(2)+300]);  
 if(~isa(MPC_data,'jGUI'))
     return
@@ -1409,16 +1501,15 @@ write_GUI(handles,MPC_data.Np,MPC_data.Nc,MPC_data.Weights.uwt,MPC_data.Weights.
 update_console(handles,'Loaded From Workspace');
 %end load_workspace_menu_Callback
 
-function load_example_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function load_example_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 update_console(handles,[]); %clear
 %Check we have control systems toolbox
-p = which('tf.m');
-if(isempty(p))
-    ex = MException('jMPC:ControlToolbox','You must have the MATLAB Control Systems Toolbox to load jMPC GUI Examples');
-    throwAsCaller(ex);
+if(isempty(which('tf')))
+    update_console(handles,'The Examples Need the Control Systems Toolbox');
+    return
 end
 %Open GUI
-curpos = get(gcf,'Position');
+curpos = get(handles.figure1,'Position');
 MPC_data = example_window([curpos(1)+400 curpos(2)+300]);  
 if(~isa(MPC_data,'jGUI'))
     return
@@ -1431,17 +1522,17 @@ write_GUI(handles,MPC_data.Np,MPC_data.Nc,MPC_data.Weights.uwt,MPC_data.Weights.
 update_console(handles,'Loaded Example');
 %end load_example_menu_Callback
 
-function exit_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function exit_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 selection = questdlg(['Close ' get(handles.figure1,'Name') '?'],...
                      ['Close ' get(handles.figure1,'Name') '...'],...
                      'Yes','No','Yes');
 if strcmp(selection,'No')
     return;
 end
-delete(handles.figure1)
+close_gui(handles.figure1);
 %end exit_menu_Callback
 
-function auto_scale_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function auto_scale_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 if(strcmp(get(handles.auto_scale_menu,'Checked'),'on'))
     set(handles.auto_scale_menu,'Checked','off');
 else
@@ -1449,7 +1540,7 @@ else
 end
 %end auto_scale_menu_Callback
 
-function auto_ts_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function auto_ts_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 if(strcmp(get(handles.auto_ts_menu,'Checked'),'on'))
     set(handles.auto_ts_menu,'Checked','off');
 else
@@ -1457,7 +1548,7 @@ else
 end
 %end auto_ts_menu_Callback
 
-function data_log_menu_Callback(hObject, eventdata, handles) %#ok<INUSL,DEFNU>
+function data_log_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 if(strcmp(get(handles.data_log_menu,'Checked'),'on'))
     set(handles.data_log_menu,'Checked','off');
 else
@@ -1465,7 +1556,7 @@ else
 end
 %end data_log_menu_Callback
 
-function demo_mode_Callback(hObject, eventdata, handles) %#ok<DEFNU,INUSL>
+function demo_mode_Callback(hObject, eventdata, handles) %#ok<INUSL>
 if(strcmp(get(handles.demo_mode,'Checked'),'on'))
     set(handles.demo_mode,'Checked','off');
 else
@@ -1473,153 +1564,12 @@ else
 end
 %end demo_mode_Callback
 
-function doc_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
+function doc_menu_Callback(hObject, eventdata, handles) %#ok<INUSD>
 web('https://jonathancurrie.github.io/jMPC/','-browser');
 %end doc_menu_Callback
 
-function about_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-global guiver;
+function about_menu_Callback(hObject, eventdata, handles) %#ok<INUSL>
 %Open GUI
-curpos = get(gcf,'Position');
-about_window([curpos(1)+470 curpos(2)+300],guiver); 
+curpos = get(handles.figure1,'Position');
+about_window([curpos(1)+470 curpos(2)+300],jMPCver()); 
 %end about_menu_Callback
-
-%%--------------- WHITE BACKGROUND FUNCTIONS ---------------%%
-function prediction_edit_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function status_text_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function control_edit_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function setpoint_slide_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor',[.9 .9 .9]);
-end
-
-function setpoint_popup_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function dist_slide_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor',[.9 .9 .9]);
-end
-
-function dist_popup_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function state_est_edit_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function state_est_slide_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor',[.9 .9 .9]);
-end
-
-function sample_edit_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function qp_popup_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function plant_list_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function model_list_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function noise_slide_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor',[.9 .9 .9]);
-end
-
-function load_slide_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor',[.9 .9 .9]);
-end
-
-function noise_popup_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function load_popup_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-function desc_edit_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgroundColor'))
-    set(hObject,'BackgroundColor','white');
-end
-
-%%--------------- EMPTY FUNCTIONS ---------------%%
-function prediction_edit_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function control_edit_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function status_text_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function qp_popup_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function state_est_edit_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function file_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function load_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function edit_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function save_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function saturate_check_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function state_est_text_CreateFcn(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function frame_popup_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
- 
-function options_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function help_menu_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function desc_edit_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return
-
-function speed_check_Callback(hObject, eventdata, handles) %#ok<INUSD,DEFNU>
-return

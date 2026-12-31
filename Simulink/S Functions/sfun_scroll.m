@@ -177,7 +177,7 @@ function FigHandle=CreateSfunFigure(block)
     %Create Axes
     y_lim = block.DialogPrm(4).Data;
     ud.AxHandle = axes('Units','normalized','XLim',[0 block.DialogPrm(2).Data*block.DialogPrm(1).Data],...
-                        'YLim',[y_lim(1) y_lim(2)],'Drawmode','fast','Visible','on','NextPlot','add','Xtick',[]);
+                        'YLim',[y_lim(1) y_lim(2)],'SortMethod','childorder','Visible','on','NextPlot','add','Xtick',[]);
     %Labels                
     jmpclabel(@xlabel,'Time');
     jmpclabel(@ylabel,'Amplitude');

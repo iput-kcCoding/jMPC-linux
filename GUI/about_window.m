@@ -1,41 +1,13 @@
-function varargout = about_window(varargin)
-%Create a GUI for displaing about information
+function fig = about_window(pos,ver)
+%Create a GUI for displaying information about jMPC
 
 % Jonathan Currie (C)
 % Control Engineering 2009
 
-gui_Singleton = 1;
-gui_State = struct('gui_Name',       mfilename, ...
-                   'gui_Singleton',  gui_Singleton, ...
-                   'gui_OpeningFcn', @about_window_OpeningFcn, ...
-                   'gui_OutputFcn',  @about_window_OutputFcn, ...
-                   'gui_LayoutFcn',  [] , ...
-                   'gui_Callback',   []);
-if nargin && ischar(varargin{1})
-    gui_State.gui_Callback = str2func(varargin{1});
+[fig,add] = dialog_window('About',pos,[300 170]);
+add('text','jMPC Simulation Tool',[10 136 280 24],'FontSize',16,'FontWeight','bold');
+add('text',sprintf('Version %1.2f',ver),[10 114 280 18]);
+add('text',{'Built on the jMPC class for constructing and','simulating simple Model Predictive Controllers.',...
+            '','Jonathan Currie (C)','AUT University 2009'},[10 10 280 90]);
+if(~nargout), clear fig; end
 end
-
-if nargout
-    [varargout{1:nargout}] = gui_mainfcn(gui_State, varargin{:});
-else
-    gui_mainfcn(gui_State, varargin{:});
-end
-% End initialization code - DO NOT EDIT
-
-
-% --- Executes just before about_window is made visible.
-function about_window_OpeningFcn(hObject, eventdata, handles, varargin) %#ok<INUSL>
-handles.output = hObject;
-% Update handles structure
-guidata(hObject, handles);
-%My Setup
-set(handles.figure1,'Name','','Units','Pixels');
-curpos = get(gcf,'Position');
-curpos(1:2) = varargin{1};  
-set(handles.figure1,'Position',curpos);
-set(handles.version_text,'String',sprintf('Version %1.1f',varargin{2}));
-
-
-% --- Outputs from this function are returned to the command line.
-function varargout = about_window_OutputFcn(hObject, eventdata, handles)  %#ok<INUSL>
-varargout{1} = handles.output;

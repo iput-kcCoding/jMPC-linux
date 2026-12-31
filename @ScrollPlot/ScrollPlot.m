@@ -89,12 +89,12 @@ classdef ScrollPlot
                 end
                 %Create Axes
                 S.AxesHandle(1) = axes('Units','normalized','XLim',[0 Ts*Frame_Size],'YLim',y_lim...
-                                ,'Drawmode','fast','Visible','on','Xtick',[],'Position',[0.08 0.08 0.65 0.85]);
+                                ,'SortMethod','childorder','Visible','on','Xtick',[],'Position',[0.08 0.08 0.65 0.85]);
                 jmpclabel(@ylabel,'Amplitude');
                 jmpclabel(@xlabel,'Time');
                 jmpclabel(@title,'Present');
                 S.AxesHandle(2) = axes('Units','normalized','XLim',[0 Ts*Np],'YLim',y_lim...
-                                ,'Drawmode','fast','Visible','on','Xtick',[],'Ytick',[],...
+                                ,'SortMethod','childorder','Visible','on','Xtick',[],'Ytick',[],...
                                 'Position',[0.733 0.08 0.25 0.85]);
                 jmpclabel(@title,'Prediction');
             end
@@ -105,39 +105,35 @@ classdef ScrollPlot
             colour =  {[0 0 1],[0.2 0.5 0.2],[0.8 0.2 0.2],[0.44 0.2 0.56]};
             setpcolour = {[0.5 0.5 1],[0.4 0.8 0.4],[1 0.52 0.52],[0.74 0.48 0.69]};
             %Create Present Graphics  
-            axes(S.AxesHandle(1)); %#ok<MAXES>
             for i = 1:no_lines
-                S.Graphics(1).Head(i) = line('color','r','Marker','.','markersize',15,'xdata',[],'ydata',[]);
-                S.Graphics(1).Tail(i) = line('color',colour{i},'LineStyle','-','xdata',[],'ydata',[]);
+                S.Graphics(1).Head(i) = line('Parent',S.AxesHandle(1),'color','r','Marker','.','markersize',15,'xdata',[],'ydata',[]);
+                S.Graphics(1).Tail(i) = line('Parent',S.AxesHandle(1),'color',colour{i},'LineStyle','-','xdata',[],'ydata',[]);
             end
             %Create Prediction Graphics
-            axes(S.AxesHandle(2)); %#ok<MAXES>
             for i = 1:no_lines
-                S.Graphics(2).Head(i) = line('color','r','Marker','o','markersize',5,'xdata',[],'ydata',[]);
-                S.Graphics(2).Tail(i) = line('color',colour{i},'LineStyle',':','xdata',[],'ydata',[]);
+                S.Graphics(2).Head(i) = line('Parent',S.AxesHandle(2),'color','r','Marker','o','markersize',5,'xdata',[],'ydata',[]);
+                S.Graphics(2).Tail(i) = line('Parent',S.AxesHandle(2),'color',colour{i},'LineStyle',':','xdata',[],'ydata',[]);
             end
             %Create Optional Graphics
             if(Mode > 1)
-                axes(S.AxesHandle(1)); %#ok<MAXES>
                 %Create Constant Constraint Lines
                 x = [0 Ts*Frame_Size];
                 ymin = varargin{2}(:,1)';
                 ymax = varargin{2}(:,2)';
                 %Create Constraint Line Objects
                 for i = 1:no_lines
-                    if(ymax(i) >= 1e6); ymax = NaN*ones(length(ymax),1); end
-                    if(ymin(i) <= -1e6); ymin = NaN*ones(length(ymin),1); end
-                    S.Graphics(1).consmax(i) = line('color',setpcolour{i},'LineStyle',':','xdata',x,'ydata',ones(length(x),1)*ymax(i)); %[1 0.7 0]
-                    S.Graphics(1).consmin(i) = line('color',setpcolour{i},'LineStyle',':','xdata',x,'ydata',ones(length(x),1)*ymin(i)); %[1 0.8 0]
+                    if(ymax(i) >= 1e6); ymax(i) = NaN; end
+                    if(ymin(i) <= -1e6); ymin(i) = NaN; end
+                    S.Graphics(1).consmax(i) = line('Parent',S.AxesHandle(1),'color',setpcolour{i},'LineStyle',':','xdata',x,'ydata',ones(length(x),1)*ymax(i)); %[1 0.7 0]
+                    S.Graphics(1).consmin(i) = line('Parent',S.AxesHandle(1),'color',setpcolour{i},'LineStyle',':','xdata',x,'ydata',ones(length(x),1)*ymin(i)); %[1 0.8 0]
                 end
                 %Create Setpoint if required
                 if(Mode > 2)
                     S.setp_buf = zeros(Frame_Size+1,S.setp_lines);
                     for i = 1:S.setp_lines
-                        S.Graphics(1).setp(i) = line('color',setpcolour{i},'LineStyle','-.','xdata',[],'ydata',[]);
+                        S.Graphics(1).setp(i) = line('Parent',S.AxesHandle(1),'color',setpcolour{i},'LineStyle','-.','xdata',[],'ydata',[]);
                     end
                 end
-                axes(S.AxesHandle(2)); %#ok<MAXES> (move to front)
             end
             
             %Save Class Properties

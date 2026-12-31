@@ -30,7 +30,7 @@ By default this software will automatically select models called "Plant" & "Mode
 
 ## Tabs
 
-Due to space constraints, 3 tabs have been implemented on the GUI using the user generated function [tabpanel](http://www.mathworks.com/matlabcentral/fileexchange/?term=tabpanel). Note that the supplied tabpanel function is covered by a BSD license.
+Due to space constraints, the GUI has 3 tabs. The buttons above them select the tab. The window can be resized.
 
 Each of the tabs are described below:
 

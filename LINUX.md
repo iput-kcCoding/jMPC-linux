@@ -30,6 +30,7 @@ If MATLAB's `libut` cannot be linked, add `-DJMPC_NO_LIBUT` (Ctrl-C then no long
 | Timing, aligned memory, Ctrl-C | moved to `Solvers/Source/Include/jmpc_platform.h` (Windows and POSIX) |
 | Globals `y0`, `u`, `x`, ... | made static or hidden. `y0` is a Bessel function in `libm` |
 | `djacobi.c` | built-in central difference Jacobian; Intel MKL is optional (`-DUSE_MKL`) |
+| GUI | rewritten without GUIDE `.fig` files and the P-code of `tabpanel`, which MATLAB R2023a no longer runs. `DrawMode` and `EraseMode` are replaced |
 | Installer | `pathsep`/`filesep`, `mexa64`, compiles from source |
 | `embed()` | file name case, `string.h`, `generic` benchmark on POSIX, `y0` renamed `yfree` |
 | `fields`, `strfind(str,13)`, `hasdelay` | replaced where GNU Octave has no equivalent |
@@ -64,12 +65,14 @@ Tested on Ubuntu 24.04, GCC 13, GNU Octave 8.4 (control 4.0.1):
 - `Solvers/Source/Test Files/test_sfcn_stub.m`: the S Function source against the same results,
   through a small replacement for the Simulink headers.
 - `embed()` with `verifympc`, double and single precision, and the `generic` benchmark.
+- The GUI: all buttons, tabs, dialogs and seven of the eight examples, with a replacement for
+  `timer`, which Octave does not have. The Wood Berry example needs LTI dead time.
 - The scripts in `Examples`, except the cells that need Simulink, a serial port or LTI dead time.
 
 NOT tested, because no MATLAB licence was available. Please check in MATLAB on Linux:
 
 1. `jMPC_Install` and `jMPC_Install_Test`
 2. `jMPC_Mex_Install('simulink')`, then `sim(MPC1,simopts,'Simulink')` and the models in `Simulink/`
-3. `jGUI` (a GUIDE figure; layout and fonts may differ)
-4. The LaTeX labels of `plot`, `compare`, `jGUI` and the scrolling plots
+3. The GUI: `jMPC_GUI_Test`, then `jMPCtool` by hand
+4. The LaTeX labels of `plot`, `compare`, the GUI and the scrolling plots
 5. PIL over a serial port (`/dev/ttyUSB0` or `/dev/ttyACM0` instead of `COMx`)

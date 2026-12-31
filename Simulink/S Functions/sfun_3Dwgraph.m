@@ -99,12 +99,10 @@ function InitConditions(block)
     %Loop over each line and axes setting them up
     len = length(ylims);
     for i = 1:len
-        %Erase previously drawn lines
-        set(ud.Line{i}, 'Erasemode', 'normal');
         %Clear Lines
         set(ud.Line{i}, 'XData', [], 'YData', []);
-        %Draw first point, disable erasing
-        set(ud.Line{i}, 'XData', 0, 'YData', 0, 'Erasemode', 'none');
+        %Draw first point
+        set(ud.Line{i}, 'XData', 0, 'YData', 0);
         %Reset the Xlims and Ylims
         set(ud.Axes{i}, 'XLim', [0 TScroll], 'YLim', ylims{i});
         %Clear Y vector
@@ -266,9 +264,9 @@ for i = 1:len
                   'XColor',   'w', ...
                   'YColor',   'w', ...
                   'XTick',    [],...
-                  'Drawmode', 'fast');
+                  'SortMethod', 'childorder');
     set(ud.Axes{i}, 'Title', jmpclabel(@title,jmpctex(titles{i}), 'Color', 'w'));    
-    ud.Line{i} = line(0, 0, 'EraseMode', 'None', 'Color', 'y', 'LineStyle', '-');  
+    ud.Line{i} = line(0, 0, 'Color', 'y', 'LineStyle', '-');  
 end
 
 % open vrworld if not open already
