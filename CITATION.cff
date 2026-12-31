@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: "jMPC-linux: a port of the jMPC Toolbox 3.22 to Linux"
+type: software
+version: 3.22-linux1
+license: BSD-3-Clause
+repository-code: https://github.com/iput-kcCoding/jMPC-linux
+abstract: >-
+  The jMPC Toolbox by Jonathan Currie for linear model predictive control, ported to MATLAB
+  and GNU Octave on Linux. The algorithms are those of version 3.22. The port is independent:
+  it is not maintained or endorsed by the author of jMPC.
+keywords:
+  - model predictive control
+  - quadratic programming
+  - MATLAB
+  - GNU Octave
+  - Simulink
+  - Linux
+authors:
+  - family-names: Currie
+    given-names: Jonathan
+  - family-names: Kasiyanto
+    given-names: Iput
+references:
+  - type: software
+    title: jMPC Toolbox
+    version: "3.22"
+    authors:
+      - family-names: Currie
+        given-names: Jonathan
+    repository-code: https://github.com/jonathancurrie/jMPC
+    license: BSD-3-Clause

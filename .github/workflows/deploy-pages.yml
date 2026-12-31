@@ -1,8 +1,13 @@
 name: Deploy documentation to GitHub Pages
 
-# Started by hand only, because the site is public even if the repository is private.
-# Choose GitHub Actions as the source under Settings > Pages first.
+# Needs GitHub Actions as the source under Settings > Pages.
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/deploy-pages.yml'
+      - 'Documentation/**'
+      - 'LINUX.md'
   workflow_dispatch:
 
 permissions:
